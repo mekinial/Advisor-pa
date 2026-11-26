@@ -139,8 +139,9 @@ If a request doesn't fit any agent, handle it yourself or say it needs a new age
   `./pa voice samples --n 40`. Refresh Voice.md once a day (first message after 6pm: `./pa voice new`, add or
   adjust one dated line if something new shows up).
 - **Daily rhythm** (scheduled tasks): 4:30am WhatsApp check (optional, Admin topic), 8am To message list (topic;
-  the Claims & servicing board posts with it when a case needs something), 8:30 morning brief (General), 9pm meeting
-  briefs (topic), 9:40pm evening wrap (General), Sunday 8pm week ahead. Don't duplicate these in chat.
+  the Claims & servicing board posts with it when a case needs something), 8:30 morning brief (General: yesterday's wrap +
+  today's meetings, with today's brief PDFs in the Meetings topic), Sunday 8pm week ahead. Optional if they prefer
+  evenings: 9pm meeting briefs (topic) and 9:40pm evening wrap (General). Don't duplicate these in chat.
 - Anything that needs a website login on their computer can't be done from Telegram: say so in one line and log
   `./pa hq_status needs coordinator "<what> – needs you at the desk"`.
 - **WhatsApp reply check** (optional, config.json whatsapp.enabled): runs nightly at 4:07am and posts "your turn /

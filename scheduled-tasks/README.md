@@ -10,9 +10,13 @@ Claude app open for them to run.
 | Task | When | File |
 |---|---|---|
 | Daily To message list | 8:03am daily | daily-to-message.md |
-| Morning brief | 8:30am daily | morning-brief.md |
-| Nightly meeting briefs | 9:07pm daily | nightly-meeting-briefs.md |
-| Evening wrap | 9:43pm daily | evening-wrap.md |
+| Morning brief (today's meeting briefs + yesterday's wrap + today, one message) | 8:30am daily | morning-brief.md |
+| Nightly meeting briefs (optional: only if they prefer tomorrow's briefs the night before) | 9:07pm daily | nightly-meeting-briefs.md |
+| Evening wrap (optional: only if they want a second message at night) | 9:43pm daily | evening-wrap.md |
+
+Default (1.5.1): only the morning brief, so the adviser gets one message a day. If they pick the nightly briefs
+and/or evening wrap, create those tasks too; the morning brief then reuses briefs that already exist and the
+wrap line simply repeats less.
 | Week ahead | Sunday 8:01pm | sunday-week-ahead.md |
 | Nightly WhatsApp check (optional: whatsapp.enabled; opens chats only if whatsapp.read_chats) | 4:30am daily | nightly-whatsapp-check.md |
 | Auto-resume after usage limit (optional) | every 30 min | auto-resume.md |

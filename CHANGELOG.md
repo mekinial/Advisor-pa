@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (26 Nov 2026)
+- **One morning message:** the morning brief now also writes today's meeting briefs (PDFs to the Meetings topic, same
+  one-page layout) and opens with yesterday's wrap (jobs done, people messaged, failed jobs). The 9pm meeting briefs and
+  9:40pm evening wrap are optional, for advisers who prefer evenings (scheduled-tasks/README.md).
+
 ## 1.5.0 (26 Nov 2026)
 - **Richer meeting briefs**: one-page layout with logistics (place, hard stop, who pays), purpose (intro vs review),
   the person (birthday soon, life details), a policies table, fund mix with % and equity share, gaps to ask about (cover

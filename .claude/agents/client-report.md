@@ -46,8 +46,9 @@ Skip this for a short policy summary.
 
 ## Report structure
 
-1. **Summary** (one page max): where they stand, the 2 to 3 most important points,
-   and what to discuss at the next meeting
+1. **Summary** (one page max): open with "At a glance": For (client + family), What we found, Why it matters
+   (tied to their goals), When (when to act, cover end dates, next review), Where you stand today, Next steps.
+   Then the 2 to 3 most important points and what to discuss at the next meeting
 2. **Your goals**: their stated goals and timelines, in their words where possible
 3. **Insurance portfolio**: a table of each policy: insurer, plan name, type
    (life / CI / early CI / hospitalisation / disability income / personal accident /
@@ -81,6 +82,6 @@ Skip this for a short policy summary.
 
 ## Report back
 
-In your reply to the coordinator: the file path, the top 3 points from the summary,
+In your reply to the coordinator, cover who, what, why, when, where, how (CLAUDE.md "Reports and summaries"): the file path, the top 3 points from the summary,
 and the "Check before presenting" list (missing documents, outdated statements,
 anything that needs their judgment).

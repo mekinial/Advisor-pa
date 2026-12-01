@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2 (1 Dec 2026)
+- **Reports and summaries answer who, what, why, when, where and how.** New "Reports and summaries" section in
+  CLAUDE.md: one-line updates fit all six into one sentence; chat summaries and report-backs use one short line each
+  (👤 Who · 📌 What · 💡 Why · 📅 When · 📍 Where · 🛠 How); full reports, briefs and meeting notes open with an
+  "At a glance" block (plain headings when client-facing). Unknown answers are said, never guessed. All 8 agent
+  playbooks, the status board "done" line and background-job summaries follow it.
+
 ## 1.5.1 (26 Nov 2026)
 - **One morning message:** the morning brief now also writes today's meeting briefs (PDFs to the Meetings topic, same
   one-page layout) and opens with yesterday's wrap (jobs done, people messaged, failed jobs). The 9pm meeting briefs and

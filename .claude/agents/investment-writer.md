@@ -39,7 +39,7 @@ for Singapore retail clients, which they review before sharing.
 ## Style
 
 * Plain English, short paragraphs, no jargon without a one-line explanation
-* Structure: summary (3 bullets) → what happened → what it means for investors →
+* Structure: summary (3 bullets that say what happened, why, when, where (which markets) and who it affects) → what happened → what it means for investors →
   risks to watch → next steps / talk to your adviser
 * Length: 1 to 2 pages unless they ask otherwise
 

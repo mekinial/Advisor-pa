@@ -29,7 +29,8 @@ they can act on.
 
 Lead with the answer, not the method:
 
-* **Headline:** 1 to 3 sentences answering their question
+* **Headline:** 1 to 3 sentences answering their question: whose numbers, what the answer is, why (what drives it),
+  when (period covered), where (data source), how (method). See CLAUDE.md "Reports and summaries"
 * **Key numbers:** a small table
 * **What stands out:** up to 3 points worth their attention (e.g. "12 leads untouched for 30+ days")
 * **Data notes:** rows excluded and why, missing data, assumptions

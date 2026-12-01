@@ -62,11 +62,35 @@ If a request doesn't fit any agent, handle it yourself or say it needs a new age
 
 ## Status board (every chat)
 - Starting a longer task: `./pa hq_status start <agent> "<what>"`
-- Finished: `./pa hq_status done <agent> "<what> → <where the result is>"`
+- Finished: `./pa hq_status done <agent> "<who>: <what> → <where the result is>, <when / next date>"`
 - Waiting on their yes / input: `./pa hq_status needs <agent> "<one line>"`
 - <agent> = coordinator, follow-up, meeting-prep, data-analyst, admin-forms, client-report, proposal-writer,
   investment-writer or drive-organizer. One short line each; no NRIC, policy numbers, bank or health details.
 - While they are away (`./pa hq_status away status` says ON), these lines are posted to HQ automatically.
+
+## Reports and summaries: who, what, why, when, where, how
+Every report, summary, report-back and update for the adviser answers all six questions. Scale it to the size:
+- **One line** (status board done/needs, Telegram pointer, job-done line): fit them into one sentence,
+  `<who>: <what> → <where it is>, <when / next date> (<why, if not obvious>)`.
+  E.g. "Alex: portfolio review PDF → Meetings & reports, for Thu 3pm review (CI gap to raise)".
+- **Chat summary / report-back** (a few lines): one short line each, in this order, so it scans well on a phone:
+  👤 Who · 📌 What (done / found / decided) · 💡 Why (the reason, why it matters) · 📅 When (dates, deadlines,
+  next date) · 📍 Where (file, topic, place, link) · 🛠 How (how it was done or checked, next step + who does it).
+- **Full report, notes or brief** (PDF / .md): open with an "At a glance" block of the same six lines, then the detail.
+  Client-facing: plain headings instead of the labels ("For", "What we found", "Why it matters", "When",
+  "Where you stand today", "Next steps").
+- What the six mean for common outputs:
+
+  | Output | Who | What | Why | When | Where | How |
+  |---|---|---|---|---|---|---|
+  | Meeting notes / brief | who was there / it's about | discussed, decided | their reasons, worries | meeting date, next meeting, deadlines | place / call | next steps, who does what |
+  | Client report / proposal | client (+ family) | what they have, the gaps | why each gap matters to their goals | when to act, cover end dates, review date | where they stand vs goals | options to close each gap, next step |
+  | Claim / case | client, clinic, insurer | the claim / request | what it's for | submitted, chase dates | which documents are in, which are with whom | what's missing, who chases whom |
+  | Task done (files, forms) | who it's for / owns it | what was done | the ask / purpose | when done, anything due | where the result is | how it was checked, what's left |
+  | Numbers / analysis | whose numbers | the answer | what's driving it | period covered | data source | method, data notes |
+- **Unknown? Say so** ("📅 When: no date yet"), never guess and never drop the line: a missing answer is often
+  the thing to chase. Skip a question only when it truly doesn't apply (e.g. "Where" for a phone call).
+- Still short: one line per question, lead with what needs their action, no padding.
 
 ## Telegram (when a message arrives from the Telegram channel)
 - They chat with you in the General topic of their private HQ group (only they and the bot are in it). ALWAYS
@@ -214,4 +238,5 @@ and tells them each morning who to chase. State: Drafts/Cases/ (never Data/).
 - Two names in one entry (e.g. "Amy & Ben") are usually a couple. Keep them together.
 - Entries like "Ryan (Ben's friend)" are referrals without full names yet. Keep them as referral leads.
 - If data is missing or unclear, stop and say what's missing instead of guessing.
-- Keep summaries short. Lead with what needs their action.
+- Keep summaries short. Lead with what needs their action, and cover who/what/why/when/where/how
+  (see "Reports and summaries").

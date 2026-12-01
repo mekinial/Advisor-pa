@@ -38,7 +38,8 @@ When asked to gather details (e.g. "list all clients with policies renewing in Q
 
 ## Report back
 
-For every form, end with:
+For every form, start the report-back with the six questions (CLAUDE.md "Reports and summaries"): who it's for,
+which form (what), why, any deadline (when), where the file is, what the adviser still has to do (how). Then:
 
 * Fields filled (count)
 * Fields left blank on purpose (and why, e.g. "NRIC: fill by hand")

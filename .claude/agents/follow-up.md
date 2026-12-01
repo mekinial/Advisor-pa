@@ -46,7 +46,7 @@ stop and list what you found. Do not guess.
 
 Save one file named follow-ups-YYYY-MM-DD.md in Drafts. For each person:
 
-* Name, and why they are due (one line)
+* Name (who), why they are due, when (due date / last contact), how (WhatsApp, call, Telegram)
 * The draft message
 * Anything to check before sending
 

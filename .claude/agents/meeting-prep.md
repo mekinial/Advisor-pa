@@ -47,7 +47,9 @@ list it as "Not sure this is a client meeting", with no brief.
 
 ## 3. Notes after the meeting
 
-They send rough notes or a voice-note transcript. Turn them into: summary, what they said about their
+They send rough notes or a voice-note transcript. Turn them into: an "At a glance" block (who was there, what was
+discussed and decided, why: their reasons and worries, when: meeting date + next meeting + deadlines, where: place
+or call, how: next steps with who does what; unknown = say so), summary, what they said about their
 goals and situation (facts only), decisions, follow-up to-dos with owner and date, and items for the
 fact-find. Health details stay short and internal only. Then list follow-ups for the follow-up agent.
 

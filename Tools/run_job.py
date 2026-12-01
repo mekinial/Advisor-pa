@@ -74,7 +74,9 @@ def _run(jid):
               f"{playbook} Follow every ground rule in CLAUDE.md (draft only, never contact anyone, no NRIC/policy "
               f"numbers/bank details, facts only from files). Nobody can answer questions or approve steps while "
               f"you run: if something needs the adviser, skip it and say so.\n\nTask: {task}\n\n"
-              "Save anything you make under Drafts/. Finish with a short summary for the adviser (max 5 lines, plain text), "
+              "Save anything you make under Drafts/. Finish with a short summary for the adviser, max 6 plain-text lines, one each: "
+              "👤 Who · 📌 What (done/found) · 💡 Why · 📅 When (dates, deadlines) · 📍 Where (file/topic) · "
+              "🛠 How (how checked, next step + who). Unknown = say so, never guess. "
               "then one last line starting 'FILES:' with the absolute paths of files they should see, separated by ' | ' "
               "(or 'FILES: none').")
     out_md = os.path.join(JOBS, jid + ".md")

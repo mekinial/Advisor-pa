@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.3 (2 Dec 2026)
+- **Slimmer CLAUDE.md (22 KB → 11 KB).** Every chat, scheduled run and background job reads CLAUDE.md first, so it
+  now holds only the core: ground rules, status board, reports and summaries, a short Telegram section, pipeline.
+  Faster and cheaper runs, and rules are missed less often. Nothing was removed; the detail moved:
+  - Telegram line rules (HQ commands, after-meeting notes, PA toolkit, answer buttons, WhatsApp check, the line
+    itself) → `Guides/telegram-line.md`. The line's start-up hook (Tools/tg_line_hooks.py) tells it to read the
+    guide at every start, restart and compaction.
+  - Claims, servicing and pending cases → `.claude/skills/claims-cases`.
+  - Product questions → `.claude/skills/product-library`.
+  After updating, the Telegram line restarts by itself and picks up the guide.
+
 ## 1.5.2 (1 Dec 2026)
 - **Reports and summaries answer who, what, why, when, where and how.** New "Reports and summaries" section in
   CLAUDE.md: one-line updates fit all six into one sentence; chat summaries and report-backs use one short line each

@@ -10,10 +10,12 @@ specialist agents, running in Claude Code on the adviser's own **Mac or Windows 
 - **Telegram line:** `pa line start | stop | status` on both.
 
 ## What's in here (shared, same for everyone)
-- CLAUDE.md: how the PA and agents work, ground rules (draft only, never contact anyone, never connect to GE systems).
+- CLAUDE.md: the core every chat reads: how the PA and agents work, ground rules (draft only, never contact anyone,
+  never connect to GE systems). Guides/telegram-line.md: the Telegram line's full rules (loaded by its start-up hook).
 - .claude/agents/: follow-up, admin-forms, data-analyst, meeting-prep, client-report, proposal-writer,
-  investment-writer, drive-organizer. .claude/skills/: financial-health-check (optional) and
-  add-meeting-to-calendar (confirmed meetings + travel buffers on their own calendar).
+  investment-writer, drive-organizer. .claude/skills/: financial-health-check (optional),
+  add-meeting-to-calendar (confirmed meetings + travel buffers on their own calendar), claims-cases (claims,
+  servicing and pending cases) and product-library (product questions from their own library).
 - setup.sh (Mac) / setup.cmd + setup.ps1 (Windows): first-time setup and background jobs.
 - Tools/: Telegram (hq.py, telegram_post.py), daily To message list (daily_reminders.py, todo_list.py,
   top_intros.py, slots.py), week ahead, status board, pipeline updates, background jobs, voice notes, PDFs,

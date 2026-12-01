@@ -48,10 +48,15 @@ if ev == "SessionStart":
                 rows.append(f"[{when}] {'Adviser' if e['who'] != 'pa' else 'You'}: {e['text'][:400]}")
     except Exception:
         pass
-    ctx = ("You were restarted. Recent Telegram chat with the adviser (newest last), so you can carry the conversation on. "
+    # Since 1.5.3 the Telegram rules live in Guides/telegram-line.md, not CLAUDE.md (smaller core for every other
+    # chat and job). This fires on startup, resume, clear and compaction, so the line always (re)reads them.
+    guide = ("You are the PA's Telegram line. Before your next reply, Read the whole file "
+             + os.path.join(ROOT, "Guides", "telegram-line.md")
+             + " (your Telegram rules: HQ topics, commands like 'done 1 3', after-meeting notes, PA toolkit, "
+             "answer buttons). Follow it together with CLAUDE.md.")
+    ctx = ("\n\nYou were restarted. Recent Telegram chat with the adviser (newest last), so you can carry the conversation on. "
            "Don't repeat old replies; if your last turn looks unfinished, finish it.\n" + "\n".join(rows)) if rows else ""
-    if ctx:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}))
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": guide + ctx}}))
 elif ev == "UserPromptSubmit":
     p = d.get("prompt", "")
     m = re.search(r"<channel[^>]*>(.*?)</channel>", p, re.S)

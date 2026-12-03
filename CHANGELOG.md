@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.4 (3 Dec 2026)
+- **New folder Build-Your-Team/: teaching material** for advisers who want to build their own agent team organised
+  like a business (a chief assistant, departments such as Client Service, Advice & Analysis, Marketing, Admin & Ops,
+  and specialists inside each). A plain-words step-by-step guide (what CLAUDE.md, agents, department leads and skills
+  are; designing the org chart; work orders down and six-question reports up; ground rules; a start-small path),
+  copy-ready templates with blanks (chief CLAUDE.md, department lead, specialist, skill), a one-page org chart and a
+  40-minute in-office workshop outline (30-minute cut) with a worksheet. Nothing in it is active: the templates only work once copied into
+  .claude/agents/ or .claude/skills/. Your own PA is unchanged.
+
 ## 1.5.3 (2 Dec 2026)
 - **Slimmer CLAUDE.md (22 KB → 11 KB).** Every chat, scheduled run and background job reads CLAUDE.md first, so it
   now holds only the core: ground rules, status board, reports and summaries, a short Telegram section, pipeline.

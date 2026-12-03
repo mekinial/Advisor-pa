@@ -24,6 +24,9 @@ specialist agents, running in Claude Code on the adviser's own **Mac or Windows 
   Mac also start_line.sh / stop_line.sh) and watchdog.
 - scheduled-tasks/: prompts for the Claude desktop app's scheduled tasks.
 - templates/: blank client workbook, pipeline, TOP list, Me/Preferences/Voice starters.
+- Build-Your-Team/: teaching material for building your own agent team like a business (chief assistant →
+  departments → specialists): a step-by-step guide, copy-ready templates (chief CLAUDE.md, department lead,
+  specialist, skill), a one-page org chart and a workshop outline. Read only; nothing in it runs.
 
 ## What's NOT in here (private, per adviser, on their own computer only)
 config.json, Me.md, Preferences.md, Voice.md, Data/ (clients, pipeline, policies), Drafts/ (everything the

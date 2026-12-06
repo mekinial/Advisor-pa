@@ -17,6 +17,10 @@ Used by daily_reminders.py (builds the daily Telegram list) and week_ahead.py, a
   ./pa todo_list answered "<name>" [--since YYYY-MM-DD]   the adviser already replied: closes their "Your turn" /
                                      nudge lines added on or before that date (default today)
   ./pa todo_list nudges              preview who gets a "no reply yet" nudge today
+  ./pa todo_list recheck             everyone on today's list with their drafts, least recently checked first
+  ./pa todo_list redraft "<name>" "<message>" [--what "<line>"]   new draft (chat re-read or draft check fix);
+                                     one line per person: their other open follow-up / nudge lines close as merged
+  ./pa todo_list checked "<name>"    chat re-read, the draft still fits
 
 Nudges (14 Nov 2026, the adviser's ask): anyone they messaged (TOP intro, birthday review, follow-up) who hasn't been marked
 "replied" NUDGE_DAYS after they marked them done gets ONE short nudge on the daily list.
@@ -88,6 +92,10 @@ def add_nudges(st, day=None, dry=False):
         w = _who(it)
         if (it["section"] not in NUDGE_TYPES or it["status"] != "done" or not it.get("done")
                 or it["done"] < NUDGE_FROM or w in replied or w in nudged or w in NO_NUDGE):
+            continue
+        # 1.6.0: a closed "Your turn" line means THEY messaged last and it was dealt with (or needed no reply); a line
+        # merged into another by redraft was never sent on its own. Nothing awaits an answer, so no nudge.
+        if str(it.get("detail", "")).startswith("Your turn") or it.get("merged") or it.get("no_nudge"):
             continue
         if (d - datetime.date.fromisoformat(it["done"])).days >= NUDGE_DAYS:
             out.setdefault(w, it)
@@ -379,6 +387,71 @@ def main():
     elif cmd == "nudges":
         n = add_nudges(st, dry=True)
         print(f"Nudges today: {', '.join(n)}" if n else "No nudges due today")
+    elif cmd == "recheck":
+        # 1.6.0: drafts used to be written once and carried for up to 7 days without anyone looking at the chat
+        # again. A run that reads chats can re-read everyone on today's list and confirm (checked), rewrite
+        # (redraft) or close (done) each line. The draft check (draft_check.py) fixes its FAILs with redraft too.
+        new, old = due_today(st)
+        save(st)
+        seen = {}
+        for k in new + old:
+            it = st["items"][k]
+            seen.setdefault(_who(it), []).append(it)
+        print(f"{len(seen)} people on today's list (re-read their chat, newest-checked last):")
+        order = sorted(seen.items(), key=lambda kv: min(i.get("checked", "") for i in kv[1]))
+        for w, its in order:
+            ck = min(i.get("checked", "") for i in its) or "never"
+            print(f"\n## {its[0]['label']}  ({its[0]['name']})  checked: {ck}")
+            for i in its:
+                print(f"- {i['section']} {i['detail']} (since {i['show_from']})")
+                print(f"  draft: {i.get('draft') or '(template / none)'}")
+    elif cmd in ("redraft", "checked"):
+        # redraft "<name>" "<message>" [--what "<new line text>"] [--keep]: the message now fits the chat as it is
+        # tonight. Goes on that person's follow-up line (one line per person: their other open follow-up / nudge
+        # lines close as "merged"); premium and birthday lines keep their own tick, but get the same draft.
+        # checked "<name>": chat re-read, the draft still fits as is.
+        if not rest:
+            sys.exit('usage: redraft "<name>" "<message>" [--what "<line text>"]  |  checked "<name>"')
+        what = None
+        if "--what" in rest:
+            i = rest.index("--what"); what = rest[i + 1]; del rest[i:i + 2]
+        people, bad = resolve_refs(st, rest[:1])
+        msg = rest[1] if cmd == "redraft" and len(rest) > 1 else None
+        if cmd == "redraft" and not msg:
+            sys.exit("redraft needs the new message")
+        names = []
+        for w in people:
+            mine = [(k, it) for k, it in st["items"].items() if _who(it) == w and it["status"] == "open"
+                    and it["show_from"] <= str(today())]
+            if not mine:
+                bad.append(f"{w.title()}: nothing open today"); continue
+            follow = [(k, it) for k, it in mine if k.startswith(("F|", "N|"))]
+            keep = follow[0] if follow else mine[0]
+            for k, it in mine:
+                it["checked"] = str(today())
+                if msg:
+                    if it.get("url") and "wa.me" in it["url"]:
+                        it["url"] = it["url"].split("?text=")[0] + "?text=" + urllib.parse.quote(msg)
+                    it["draft"] = msg; it["context"] = True
+                if msg and (k, it) in follow and (k, it) != keep:
+                    it["status"] = "done"; it["done"] = str(today()); it["merged"] = True; log(today(), it, "merged into one line (recheck)")
+            if what:
+                keep[1]["detail"] = what
+            names.append(keep[1]["label"])
+        save(st)
+        verb = "Redrafted" if cmd == "redraft" else "Checked, draft still fits"
+        print((f"{verb}: {', '.join(names)}" if names else "Nothing changed")
+              + (f" (couldn't match: {'; '.join(bad)})" if bad else ""))
+    elif cmd == "nudges":
+        n = add_nudges(st, dry=True)
+        print(f"Nudges today: {', '.join(n)}" if n else "No nudges due today")
+    elif cmd == "open":
+        new, old = due_today(st)
+        later = [k for k, it in st["items"].items() if it["status"] == "open" and it["show_from"] > str(today())]
+        for k in new + old:
+            it = st["items"][k]; print(f"- {it['label']}: {it['section']} {it['detail']} (since {it['show_from']})")
+        print(f"{len(new) + len(old)} open now, {len(later)} scheduled later")
+        save(st)
     elif cmd == "open":
         new, old = due_today(st)
         later = [k for k, it in st["items"].items() if it["status"] == "open" and it["show_from"] > str(today())]

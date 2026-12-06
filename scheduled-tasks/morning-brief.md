@@ -20,19 +20,25 @@ Post the adviser's ONE morning message to their private Telegram group HQ (Gener
 6. `./pa hq_status show --hours 24`: what the agents finished since yesterday morning, and "needs" lines not followed by a matching "done" (still waiting for their yes).
 7. `./pa todo_list open`: how many To message people they marked done yesterday, how many are on today's list and how many are still open from earlier days. Don't repeat the list itself.
 8. `./pa run_job list`: any background job that failed since yesterday.
+8a. **Systems check (1.6.0):** `./pa health_check`. If you can list scheduled task runs, a last run of the daily To message list or the nightly WhatsApp check that is not from today or did not succeed is a problem too. Anything wrong → ONE line in the message, e.g. "⚠️ Systems: nightly WhatsApp check didn't run (computer asleep?)". All fine → no line (low noise). Never try to fix or re-run the other jobs from here.
+8b. **Waiting on your reply (1.6.0):** `./pa waiting --brief`. If it prints a line, put it right under the ☀️ line (it's the most time-sensitive thing). Nothing printed → no line.
+8c. **Meetings without notes (1.6.0):** from the calendar, take the CLIENT meetings of yesterday and the day before (same filter as step 2). `./pa notes_due check "YYYY-MM-DD|<First name>|<Thu 3pm>" ...`. If it prints a 📝 line, add it to the message, then `./pa notes_due asked "YYYY-MM-DD|<First name>" ...` for those names so each meeting is asked about once.
 
 ## Part C: suggestions
 9. 1-2 most valuable actions with a few words on why: Data/pipeline.csv (Next Action due today or overdue, leads not touched in 14+ days), today's meeting people, birthdays and premiums on the list. Facts from files only.
 
 ## Part D: ONE message to General
-10. Max ~14 lines, for example:
+10. Max ~14 lines, advisor-side format (CLAUDE.md "Reports and summaries": what needs them first, no padding), for example:
    ☀️ Morning! Fri 14 Nov
+   ⏰ Waiting on your reply: Alex 2d (asks where to meet) (only if waiting prints it)
    🌙 Yesterday: 4 messaged · 3 jobs done (Alex review, forms update, …)
    📅 Today: 2pm <you> x Alex · 7:30pm <you> x Ben (briefs in Meetings & reports)
    📲 To message: 6 people (2 still open from earlier)
    🙋 Waiting on you: Alex invite
+   ⚠️ Systems: … (only when health_check finds a problem)
+   📝 No notes yet: Ben (Thu 3pm). Voice note when free? (only if notes_due prints it)
    💡 Ideas: …
-   Reply here if you want me to start on any of it.
+   Next: <ONE thing they can do in under 2 minutes>
    No meetings: "No client meetings today: good day for the To message list." Nothing happened yesterday: drop the 🌙 line.
 11. Post: ./pa telegram_post main "<message>"
 12. Log: ./pa hq_status done coordinator "Morning brief posted (<n> meeting briefs)"

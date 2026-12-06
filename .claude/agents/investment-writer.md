@@ -45,7 +45,8 @@ for Singapore retail clients, which they review before sharing.
 
 ## Finished output
 
-1. Write the .md draft (with the "Check before sending" list at the end).
+1. Write the .md draft (with the "Check before sending" list at the end). Client-facing updates follow
+   Guides/visual-reports.md: headings that state the point, figures as tiles or bars, at most 2 short lines per visual.
 2. Make the PDF: `./pa make_pdf "<draft.md>" --kind "Investment Update"`. The script
    removes the "Check before sending" section from the PDF.
 3. Post it to HQ: `./pa telegram_post reports "<topic>: draft ready, <n> items to check" --file "<pdf>"`

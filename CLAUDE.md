@@ -67,24 +67,41 @@ Playbooks: `.claude/agents/<name>.md`. If a request doesn't fit any agent, handl
 
 ## Status board (every chat)
 - Starting a longer task: `./pa hq_status start <agent> "<what>"`
-- Finished: `./pa hq_status done <agent> "<who>: <what> → <where the result is>, <when / next date>"`
+- Finished: `./pa hq_status done <agent> "<what's done> → <where the result is>. <next date or what they do>"`
 - Waiting on their yes / input: `./pa hq_status needs <agent> "<one line>"`
 - <agent> = coordinator, follow-up, meeting-prep, data-analyst, admin-forms, client-report, proposal-writer,
   investment-writer or drive-organizer. One short line each; no NRIC, policy numbers, bank or health details.
 - While they are away (`./pa hq_status away status` says ON), these lines are posted to HQ automatically.
 
-## Reports and summaries: who, what, why, when, where, how
-Every report, summary, report-back and update for the adviser answers all six questions. Scale it to the size:
-- **One line** (status board done/needs, Telegram pointer, job-done line): fit them into one sentence,
-  `<who>: <what> → <where it is>, <when / next date> (<why, if not obvious>)`.
-  E.g. "Alex: portfolio review PDF → Meetings & reports, for Thu 3pm review (CI gap to raise)".
-- **Chat summary / report-back** (a few lines): one short line each, in this order, so it scans well on a phone:
-  👤 Who · 📌 What (done / found / decided) · 💡 Why (the reason, why it matters) · 📅 When (dates, deadlines,
-  next date) · 📍 Where (file, topic, place, link) · 🛠 How (how it was done or checked, next step + who does it).
-- **Full report, notes or brief** (PDF / .md): open with an "At a glance" block of the same six lines, then the detail.
-  Client-facing: plain headings instead of the labels ("For", "What we found", "Why it matters", "When",
-  "Where you stand today", "Next steps").
-- What the six mean for common outputs:
+## Reports and summaries (1.6.0: two styles)
+**Advisor side = short, action-first format.** Everything the adviser (or another adviser) reads: chat replies,
+report-backs, Telegram lines, status board, job summaries, internal briefs and notes. Built for a busy reader who
+reads on a phone between meetings (it follows common ADHD-friendly writing rules):
+1. First line = what they have to do, or the answer. No "Sure!", "I'll…", "Great question", recap or "let me know".
+2. Steps numbered, one action each, the fewest that work.
+3. At most 5 items per list, most important first; keep the rest and show them when asked. Never drop one that
+   needs their action.
+4. Show what's done in concrete terms and where it is (file, topic).
+5. Say where things stand ("2 of 3 done"). Times as minutes or dates, never "soon" or "a bit".
+6. A side issue goes on one line at the end ("Separately: …"), not mixed in. Errors: cause + fix, plainly.
+7. End with ONE next step they can do in under 2 minutes, or stop if nothing is open.
+Still applies: unknown = say so ("no date yet"), never guess; keep the dates, file location and who does what in the
+message (they're often what they need), just not as labelled lines. "Explain" / "walk me through" gets the full
+explanation, with headings and no preamble. Before sending, cut a first sentence that only announces what follows
+and a last sentence that only recaps or asks "anything else?".
+- **One line** (status board done/needs, Telegram pointer, job-done line):
+  `<what's done or needed> → <where it is>. <next date or what they do>`.
+  E.g. "Alex's portfolio review PDF ready → Meetings & reports. Review before Thu 3pm (CI gap to raise)."
+
+**Client side = who, what, why, when, where, how.** Anything a client or third party sees (reports, proposals,
+health checks, agendas, client handouts) covers all six:
+- **Full report, notes or brief** (PDF / .md): open with an "At a glance" block, using plain headings ("For",
+  "What we found", "Why it matters", "When", "Where you stand today", "Next steps"), then the detail.
+  Client PDFs: page 1 answers the six visually, and later pages stay visual too (`Guides/visual-reports.md`).
+  Client reports and proposals are told problem first (SPIN): situation → problem → what if nothing changes → options
+  and questions; answer first only if the client asked a direct question ("Story order" in that guide).
+- What the six mean for common outputs (client side; on the advisor side, a quiet check that nothing they need is
+  missing, never labelled lines):
 
   | Output | Who | What | Why | When | Where | How |
   |---|---|---|---|---|---|---|
@@ -93,9 +110,8 @@ Every report, summary, report-back and update for the adviser answers all six qu
   | Claim / case | client, clinic, insurer | the claim / request | what it's for | submitted, chase dates | which documents are in, which are with whom | what's missing, who chases whom |
   | Task done (files, forms) | who it's for / owns it | what was done | the ask / purpose | when done, anything due | where the result is | how it was checked, what's left |
   | Numbers / analysis | whose numbers | the answer | what's driving it | period covered | data source | method, data notes |
-- **Unknown? Say so** ("📅 When: no date yet"), never guess and never drop the line: a missing answer is often
-  the thing to chase. Skip a question only when it truly doesn't apply (e.g. "Where" for a phone call).
-- Still short: one line per question, lead with what needs their action, no padding.
+- **Unknown? Say so** ("When: no date yet"), never guess and never drop it: a missing answer is often the thing to
+  chase. Skip a question only when it truly doesn't apply (e.g. "Where" for a phone call).
 
 ## Telegram (HQ) in short
 - Only they and the bot are in their private HQ group. They chat in General; results go to the matching topic:
@@ -109,7 +125,8 @@ Every report, summary, report-back and update for the adviser answers all six qu
 - After-meeting notes from them (typed or a voice note, Telegram or desktop): follow "After a meeting or chat" in
   `Guides/telegram-line.md`.
 - Before drafting a message, brief or reply for someone, run `./pa wa_notes show "<name>"` for context (internal
-  only; no NRIC/policy/bank/phone numbers; health one short line at most).
+  only; no NRIC/policy/bank/phone numbers; health one short line at most) and `./pa households show "<name>"`
+  (1.6.0: one message per household a day, to whoever handles the insurance; reviews offered to both).
 - **"Update the PA"** → run `./update.sh` (Mac and Windows) and reply with what changed (it restarts the line itself).
 
 ## Client analysis (financial-health-check skill, optional)
@@ -123,5 +140,4 @@ Every report, summary, report-back and update for the adviser answers all six qu
 - Two names in one entry (e.g. "Amy & Ben") are usually a couple. Keep them together.
 - Entries like "Ryan (Ben's friend)" are referrals without full names yet. Keep them as referral leads.
 - If data is missing or unclear, stop and say what's missing instead of guessing.
-- Keep summaries short. Lead with what needs their action, and cover who/what/why/when/where/how
-  (see "Reports and summaries").
+- Keep summaries short and lead with what needs their action (advisor-side format, see "Reports and summaries").

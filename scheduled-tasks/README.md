@@ -10,7 +10,7 @@ Claude app open for them to run.
 | Task | When | File |
 |---|---|---|
 | Daily To message list | 8:03am daily | daily-to-message.md |
-| Morning brief (today's meeting briefs + yesterday's wrap + today, one message) | 8:30am daily | morning-brief.md |
+| Morning brief (today's meeting briefs + yesterday's wrap + today, one message; since 1.6.0 also who waits on a reply, meetings without notes, and a ⚠️ Systems line if a job failed) | 8:30am daily | morning-brief.md |
 | Nightly meeting briefs (optional: only if they prefer tomorrow's briefs the night before) | 9:07pm daily | nightly-meeting-briefs.md |
 | Evening wrap (optional: only if they want a second message at night) | 9:43pm daily | evening-wrap.md |
 

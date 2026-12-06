@@ -14,6 +14,7 @@ Rules (agreed with the adviser, 12 Nov 2026):
 Usage:  py daily_reminders.py [YYYY-MM-DD] [--days N]
   default date = today; --days N previews N days starting at that date (one combined file).
   Without --days, it also catches up any days missed since the last run (max 7).
+  --prepare (1.6.0): put today's lines on the To message list without posting (so ./pa draft_check can run first).
 """
 import sys, os, datetime, calendar, html, urllib.parse
 from collections import defaultdict
@@ -215,6 +216,8 @@ def main():
     if telegram: args.remove("--telegram")
     dry = "--dry" in args
     if dry: args.remove("--dry")
+    prepare = "--prepare" in args  # 1.6.0: register today's lines, no post, last-run marker unchanged
+    if prepare: args.remove("--prepare")
     if "--days" in args:
         i = args.index("--days"); days = int(args[i + 1]); del args[i:i + 2]
     today = datetime.date.fromisoformat(args[0]) if args else datetime.date.today()
@@ -230,7 +233,9 @@ def main():
         path = os.path.join(OUT_DIR, f"reminders-{today}.html")
     items = build(start, end)
     write_html(items, start, end, path)
-    if not days:
+    if prepare:
+        print(send_telegram(items, prepare=True)); return
+    if not days and not dry:  # 1.6.0: a --dry run used to move the last-run marker
         open(STATE, "w").write(str(today))
     n_p = sum(1 for x in items if x[1] == 'Premium due'); n_b = sum(1 for x in items if x[1] == 'Birthday review')
     print(f"{len(items)} reminders ({n_p} premium, {n_b} birthday) {fmt(start)}-{fmt(end)}")
@@ -370,7 +375,7 @@ def combine(items):
 SECTION_ORDER = ["📌 Follow-ups", "🔁 Nudge (no reply yet)", "💰 Premium due", "🎂 Birthday review", "👋 New clients (TOP)", "⏳ Still open"]
 
 
-def send_telegram(items, dry=False):
+def send_telegram(items, dry=False, prepare=False):
     """ONE daily list in HQ's "To message" topic: follow-ups due, premium reminders, birthday reviews,
     today's TOP intros, and anything not yet marked done/skip ("Still open", up to 7 days), numbered,
     with one WhatsApp button per person (2 per row). They reply "done 1 3" / "skip 2" in General
@@ -379,8 +384,8 @@ def send_telegram(items, dry=False):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import todo_list as td
     day = datetime.date.today()
-    token, chat, base = _tg() if not dry else (None, None, os.path.join(os.path.expanduser("~"), ".claude", "channels", "telegram", "hq"))
-    if not token and not dry:
+    token, chat, base = _tg() if not (dry or prepare) else (None, None, os.path.join(os.path.expanduser("~"), ".claude", "channels", "telegram", "hq"))
+    if not token and not (dry or prepare):
         return f"Telegram not sent: {TG_PROBLEM}"
     st = td.load()
     for rd, kind, name, c, text, detail in items:
@@ -403,7 +408,7 @@ def send_telegram(items, dry=False):
     except Exception as e:  # TOP list broken: still send the reminders
         print("TOP intros skipped:", type(e).__name__, e)
     for p in top:
-        if p.get("slots") and not dry:  # hold their offered times so nobody else is offered them
+        if p.get("slots") and not dry and not prepare:  # hold their offered times so nobody else is offered them
             g["_slots"].hold(p["full"], p["slots"])
         what = p["reason"].split(";")[0]
         if p["tier"] in (8, 9) or what.startswith(("Savings", "Investment")):
@@ -427,6 +432,9 @@ def send_telegram(items, dry=False):
     except Exception as e:
         print("Nudges skipped:", type(e).__name__, e)
     new, old = td.due_today(st, day)
+    if prepare:  # 1.6.0: put today's lines on the list without posting, so the draft check (and a chat re-read)
+        td.save(st)  # can fix every draft (todo_list redraft) before the real post
+        return f"Prepared: {len(set(td._who(st['items'][k]) for k in new + old))} people on today's list (not posted)"
     rows = sorted(new, key=lambda k: SECTION_ORDER.index(st["items"][k]["section"])) + old
     if not rows:
         td.save(st)

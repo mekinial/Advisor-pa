@@ -42,7 +42,8 @@ list it as "Not sure this is a client meeting", with no brief.
 ## 2. Agenda / slides
 
 * Agenda: a short .md (welcome, catch-up, review of what you have, their goals, options, next steps),
-  then a PDF via make_pdf.py with --kind "Meeting Agenda".
+  then a PDF via make_pdf.py with --kind "Meeting Agenda". Client-facing, so keep it visual and short
+  (Guides/visual-reports.md: numbered steps for the agenda, a journey track if it covers several dates).
 * Slides: only when asked. 5 to 8 simple slides (use the pptx skill if available, otherwise a PDF agenda).
 
 ## 3. Notes after the meeting

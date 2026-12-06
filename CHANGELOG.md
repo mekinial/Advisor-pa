@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.6.0 (7 Dec 2026)
+- **Two message styles.** Everything the adviser reads (chat replies, report-backs, Telegram lines, status board,
+  job summaries) now uses a short action-first format: first line = what to do or the answer, numbered steps, at
+  most 5 items, what's done and where it is, one next step under 2 minutes. Anything a client sees keeps who / what /
+  why / when / where / how. CLAUDE.md "Reports and summaries" holds both (the old 👤📌💡 one-line-per-question style
+  is gone); agent playbooks, background job summaries and the status board "done" line follow it.
+- **Visual client reports** (Guides/visual-reports.md): page 1 tells the whole story, headings state the point, one
+  visual per idea, journeys shown as a track, details at the back, and reports told problem first (SPIN). make_pdf
+  has the building blocks (tiles, bars, cards, journey, lanes, timeline, steps), a footer with page numbers on every
+  page, no split table rows, and waits for the browser to finish the PDF. New `./pa pdf_pages "<pdf>"` saves each
+  page as a picture so the PA checks the layout before handing over. client-report, proposal-writer, meeting-prep
+  (agendas) and investment-writer use it.
+- **Morning brief checks** (scheduled-tasks/morning-brief.md): `./pa health_check` adds a ⚠️ Systems line only when a
+  night or morning job didn't run or failed; `./pa waiting` puts "⏰ Waiting on your reply: Alex 2d (…)" at the
+  top; `./pa notes_due` asks once about client meetings of the last 2 days with no notes yet.
+- **Draft check before the list posts** (`./pa draft_check`): past dates, weekday/date mismatches, offered times
+  that clash with the calendar or config.json schedule.blocks, NRIC/policy-like numbers, two people of one
+  household both messaged, the same text for two people. The daily To message task now runs
+  `./pa daily_reminders --prepare`, the check, fixes with the new `./pa todo_list redraft` (also `checked`,
+  `recheck`), then posts. A closed "Your turn" line no longer gets a "no reply yet" nudge.
+- **Learning from what you send** (`./pa draft_learn`, needs whatsapp.read_chats): the nightly check pairs our
+  draft with what you actually sent; on Sunday up to 3 patterns go into Voice.md under "## Learned from what you sent".
+- **Households** (`./pa households`): likely families from the policies file (a policy covering another person), a
+  shared mobile and pipeline entries like "Amy & Ben". You confirm once (and who handles the insurance); then one
+  message per household a day, to the handler, and reviews offered to both.
+- **Contact number check** (`./pa number_check`): numbers shared by two people in the Contacts sheet; with
+  whatsapp.read_chats on, the nightly check opens up to 10 numbers a night (chat header only, nothing typed) and puts
+  a "⚠️ Check number" line on the list when WhatsApp shows someone else or no account.
+- **Sunday PA report card** (`./pa pa_report`, at the end of the week ahead): drafts sent as written / edited /
+  rewritten, mornings the list posted (and nights the WhatsApp check ran, if on), draft mistakes caught, numbers checked.
+- Gaps to know: drafts learning and the number check only work with config.json whatsapp.read_chats on; the health
+  check only checks the WhatsApp job if whatsapp.enabled and Drive only if drive_sync lists files; the slot check
+  uses config.json schedule.blocks and busy.json (no other personal rules); households.json lives in
+  Drafts/Follow-ups/ and starts empty. Not ported from the source setup: a weekly scorecard, year-end campaign and
+  department leads.
+- **After updating:** (1) run the update as usual (it installs the new pypdfium2 package); (2) ask Claude to update
+  your scheduled tasks from scheduled-tasks/: morning-brief.md, daily-to-message.md, sunday-week-ahead.md and, if
+  you use it, nightly-whatsapp-check.md (the prompts changed); (3) optional, once: `./pa households scan` and reply
+  with which pairs are one household.
+
 ## 1.5.4 (3 Dec 2026)
 - **New folder Build-Your-Team/: teaching material** for advisers who want to build their own agent team organised
   like a business (a chief assistant, departments such as Client Service, Advice & Analysis, Marketing, Admin & Ops,

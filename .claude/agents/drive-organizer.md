@@ -19,7 +19,7 @@ structure so they can find any client's documents in seconds.
    * A table: current name → new name (if renaming) → current folder → new folder → reason
    * "Not sure" list: files you couldn't classify confidently. Leave them where they are
    * Possible duplicates: list them side by side (same name or same content). Never remove them
-4. Stop and report (who, what, why, when, where, how (CLAUDE.md "Reports and summaries")): whose folders, how many files reviewed, how many to move, how many to rename,
+4. Stop and report (advisor-side format, CLAUDE.md "Reports and summaries"; first line: "Approve this plan?"): whose folders, how many files reviewed, how many to move, how many to rename,
    folders to create, and the "not sure" count. Wait for their approval.
 
 ### Step 2: Apply (only after they approve this specific plan)

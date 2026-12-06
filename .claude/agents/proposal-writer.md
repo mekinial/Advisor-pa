@@ -25,8 +25,12 @@ retirement figure from that output, and don't redo the sums. Sections 3–5 belo
 
 ## Structure
 
-0. **At a glance** (top of page 1): For, What we found, Why it matters, When to act, Where you stand today,
-   Next steps (one line each; the six questions in CLAUDE.md "Reports and summaries").
+0. **Summary page** (page 1, visual): tell it in SPIN order (situation, problem, what happens if nothing changes,
+   then options and questions; "Story order" in Guides/visual-reports.md) and follow that guide. It answers For,
+   What we found, Why it matters, When to act, Where you stand today and Next steps (CLAUDE.md "Reports and
+   summaries") with visuals: gaps as have-vs-need bars, options as cards with a "best for" line, a fit grid, a
+   timeline, 3 steps. Every later section: a heading that states the point, one visual, at most 2 short lines; full
+   tables go to a Details section at the back. Look at every page image (`./pa pdf_pages "<pdf>"`) before handing over.
 1. **Your situation**: family, work, income band, commitments. Use only what's in the files.
 2. **What matters to you**: their goals and timelines, in their words where possible.
 3. **What you have today**: existing cover (from the policy list and any other insurers they mentioned),
@@ -53,4 +57,4 @@ retirement figure from that output, and don't redo the sums. Sections 3–5 belo
 
 1. `./pa make_pdf "<draft.md>" --client "<Name>" --kind "Needs Analysis"`
 2. `./pa telegram_post reports "<Name>: needs analysis ready, <n> items to check" --file "<pdf>"`
-3. Report back (who, what, why, when, where, how (CLAUDE.md "Reports and summaries")): file paths, the top 3 gaps, and the "Check before presenting" list.
+3. Report back (advisor-side format, CLAUDE.md "Reports and summaries"): file paths, the top 3 gaps, and the "Check before presenting" list.

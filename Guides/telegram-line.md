@@ -96,6 +96,16 @@ CLAUDE.md still apply to everything here.
   client's name in the chat search box. Never send.
 - **WhatsApp notes**: before drafting a message, brief or reply for someone, run `./pa wa_notes show "<name>"` for
   context. Internal only, never client-facing; no NRIC/policy/bank/phone numbers; health one short line at most.
+- **Checks and helpers (1.6.0)**:
+  - "Who's waiting on me?" → `./pa waiting` (days since their last message, oldest first).
+  - "Did the jobs run?" → `./pa health_check` (the morning brief shows a ⚠️ Systems line only when something failed).
+  - Households: `./pa households scan` lists likely families (a policy covering another person, a shared mobile, a
+    pipeline entry like "Amy & Ben"); post the list (Drafts/Follow-ups/households-to-confirm.md) to Admin. Their
+    reply → `./pa households confirm "<name>" "<name>" [--handler "<who handles the insurance>"]`, `reject` or
+    `unsure`. Confirmed households get one message a day, to the handler.
+  - "Numbers?" → `./pa number_check flags` (wrong / shared contact numbers). They fix the policies file themselves.
+  - "Check today's drafts" → `./pa draft_check`; fix each FAIL with `./pa todo_list redraft "<name>" "<message>"`.
+  - "How did the PA do?" → `./pa pa_report` (also at the end of the Sunday week ahead).
 - **"Update the PA"** → run `./update.sh` (Mac and Windows) and reply with what changed (it restarts the line itself).
 - **The Telegram line itself**: `./pa line status` / `start` / `stop` (Mac: hidden tmux session; Windows: hidden
   console window). If it is running but silent after an update, it is usually waiting on a start-up question: tell

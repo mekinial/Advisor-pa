@@ -4,6 +4,7 @@
 
 --meetings-file: plain text, one client meeting per line (e.g. "Tue 17 Nov 7:30pm · <you> x Ben"), written by
 the scheduled task from Google Calendar. Without --telegram it only prints. Sends only to HQ.
+Ends with the "🧾 PA report card" (pa_report.py, 1.6.0).
 """
 import sys, os, csv, html, datetime
 from collections import Counter
@@ -81,6 +82,12 @@ def main():
         c = Counter("skip" if r["Status"].startswith("skip") else r["Status"] for r in log)
         if log:
             L += ["", f"<b>✅ Last 7 days</b>: {c['done']} messaged · {c['skip']} skipped · {c['expired']} dropped off"]
+    # 1.6.0: PA report card (how the assistant did this week); same message, no extra post, never blocks it
+    try:
+        import pa_report
+        L += [""] + pa_report.lines(today)
+    except Exception as e:
+        print("PA report card skipped:", type(e).__name__, e)
     text = "\n".join(L)
     if not send:
         print(text); return

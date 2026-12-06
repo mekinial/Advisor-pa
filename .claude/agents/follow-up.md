@@ -34,13 +34,11 @@ stop and list what you found. Do not guess.
 
 ## My voice (replace these with 3 to 5 real messages you have sent clients)
 
-1. Hi Jean! I’m <your name>, I’ll be taking over as your new servicing advisor from Great Eastern.
-2. 
-3. Would you be available sometime next week over coffee? I would love to formally introduce myself to you☺️
-4. Basically means you can buy critical illness for child even if there is pre-existing, but only for pre existing got $30k limit if not related critical illness is full amount 
-5. 
-6. e.g. pre existing can claim up to $30k from life plan
-7. non-- pre existing can claim $150k
+1. Hi <client first name>! I'm <your name>, I'll be taking over as your new servicing advisor.
+2. Would you be available sometime next week over coffee? I would love to formally introduce myself to you☺️
+3. <a real check-in message you sent>
+4. <a real follow-up after a meeting>
+5. <a real birthday or festive message>
 
 ## Output
 

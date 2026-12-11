@@ -14,6 +14,8 @@ Checks (today):
   - Daily To message list (from 08:15): a follow-up "To message list" done line on the status board, or the
     daily_reminders last-run marker = today; "not sent" / "not re-read" / a needs line = partly failed.
   - Drive copies (only if config.json drive_sync lists files): not older than the local file by more than 30 min.
+  - Morning brief (1.6.1): a coordinator "Morning brief posted" done line. `--only brief` checks YESTERDAY's brief;
+    the daily To message task runs that, so a brief that froze is caught the next morning, not weeks later.
 Nothing here sends anything; it only reads files.
 """
 import os, sys, json, datetime
@@ -25,8 +27,8 @@ sys.path.insert(0, os.path.join(ROOT, "Tools"))
 import pa_config as C  # noqa: E402
 
 
-def board_today():
-    today = datetime.date.today()
+def board_today(day=None):
+    today = day or datetime.date.today()
     out = []
     try:
         for line in open(BOARD, encoding="utf-8"):
@@ -102,9 +104,22 @@ def check_drive():
     return None
 
 
+def check_brief(day):
+    rows = board_today(day)
+    ok = [r for r in rows if r.get("agent") == "coordinator" and r["kind"] == "done"
+          and "morning brief posted" in r["what"].lower()]
+    if not ok:
+        when = "yesterday" if day < datetime.date.today() else "today"
+        return f"Morning brief didn't post {when} (open its last run in Scheduled tasks to see where it stopped)"
+    return None
+
+
 def main():
-    rows = board_today()
-    probs = [p for p in (check_whatsapp(rows), check_list(rows), check_drive()) if p]
+    if "--only" in sys.argv and sys.argv[sys.argv.index("--only") + 1:][:1] == ["brief"]:
+        probs = [p for p in (check_brief(datetime.date.today() - datetime.timedelta(days=1)),) if p]
+    else:
+        rows = board_today()
+        probs = [p for p in (check_whatsapp(rows), check_list(rows), check_drive()) if p]
     if "--json" in sys.argv:
         print(json.dumps({"ok": not probs, "problems": probs}, ensure_ascii=False))
     else:

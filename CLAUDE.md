@@ -42,6 +42,8 @@ Playbooks: `.claude/agents/<name>.md`. If a request doesn't fit any agent, handl
 - **Great Eastern systems: never connect to, log in to, browse or automate any GE system or platform (Lifehub, the
   GE portal, etc.), not even read only.** They download anything they need from there themselves and save it here.
   If a task needs something from a GE system, say so in one line and ask them to download it.
+- Installing any skill, app, plugin or package needs the adviser's yes for that one item: show its name, source and
+  what it does first (1.6.1).
 - Never edit files in Data/ unless they explicitly ask. Standing exception: after-meeting updates to
   Data/pipeline.csv, only via `./pa pipeline_update`.
 - Exception: drive-organizer may move, rename and create folders in Google Drive, but only after they approve

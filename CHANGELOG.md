@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1 (11 Dec 2026)
+- **Morning brief no longer freezes.** It used to call the Google Calendar connector itself; an unattended scheduled
+  run can't answer the connector's approval prompt, so it waited ~48 min and was cut off without posting. The daily
+  To message task (whose calendar call works) now also saves Drafts/Reminders/calendar-recent.json, and the brief
+  reads that file and calls no connectors.
+- **A missed brief is caught the next morning:** `./pa health_check --only brief` checks yesterday's brief; the daily
+  To message task runs it and posts one ⚠️ Systems line if the brief never posted.
+- **Installs need a yes:** CLAUDE.md ground rule: any new skill, app, plugin or package needs the adviser's yes for
+  that one item, after seeing its name, source and what it does.
+
 ## 1.6.0 (7 Dec 2026)
 - **Two message styles.** Everything the adviser reads (chat replies, report-backs, Telegram lines, status board,
   job summaries) now uses a short action-first format: first line = what to do or the answer, numbered steps, at

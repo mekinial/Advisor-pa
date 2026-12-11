@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.3 (11 Dec 2026)
+- **Automatic Mac test.** Every change to the kit is now tested on a fresh Mac on GitHub
+  (`tests/mac_test.sh`, "Mac test" under the repo's Actions tab). It runs `./setup.sh`, the Telegram posting
+  (including the "only you and the bot" safety check), the WhatsApp reply check, the daily tools and the background
+  jobs, using a made-up WhatsApp database and a pretend Telegram, so no logins or client data are needed.
+  It can't test the real logins or the macOS permission pop-ups: on a real Mac, `./pa whatsapp_scan test` is still
+  the check. Nothing changes for advisers; `Tools/hq.py` only gained a setting the test uses.
+
 ## 1.6.2 (11 Dec 2026)
 - **Missed-brief check reads the run logs too.** The morning brief doesn't always write its "posted" line on the
   status board, so `./pa health_check --only brief` now also counts a morning-brief run that finished; it only warns

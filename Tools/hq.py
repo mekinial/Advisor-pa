@@ -34,8 +34,12 @@ def hq_dir():
     return os.path.join(tg_root(), "hq")
 
 
+# Only the automatic Mac test (tests/mac_test.sh) changes this, to a fake Telegram on the test machine.
+API = os.environ.get("PA_TELEGRAM_API", "https://api.telegram.org")
+
+
 def _request(token, method, body, content_type, timeout):
-    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}", data=body,
+    req = urllib.request.Request(f"{API}/bot{token}/{method}", data=body,
                                  headers={"Content-Type": content_type})
     return json.load(urllib.request.urlopen(req, timeout=timeout))
 

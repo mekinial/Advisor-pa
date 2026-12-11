@@ -134,7 +134,8 @@ The PA also keeps its own memory notes on their computer for things it works out
   - Start / stop / check the Telegram line: `.\pa.cmd line start` · `.\pa.cmd line stop` · `.\pa.cmd line status`
   - See the line working: `.\pa.cmd line stop`, then `.\pa.cmd line start --visible` (a window opens; leave it
     open, or minimise it; closing the window stops the line)
-  - Get the latest version: `.\update.cmd` (or double-click update.cmd, or tell the PA on Telegram "update the PA")
+  - Get the latest version: `.\update.cmd` (or double-click update.cmd, or tell the PA on Telegram "update the PA").
+    When a new version is out, the PA says so once in Telegram General ("📦 PA update ready").
 
 ## Updates
 

@@ -120,7 +120,8 @@ The PA also keeps its own memory notes on their computer for things it works out
 - Handy commands (in Terminal, inside ~/AdvisorPA):
   - Start / stop / check the Telegram line: `./pa line start` · `./pa line stop` · `./pa line status`
   - See the line working: `tmux attach -t pa-line` (leave with Ctrl-b, then d)
-  - Get the latest version: `./update.sh` (or tell the PA on Telegram "update the PA")
+  - Get the latest version: `./update.sh` (or tell the PA on Telegram "update the PA").
+    When a new version is out, the PA says so once in Telegram General ("📦 PA update ready").
 
 ## Updates
 

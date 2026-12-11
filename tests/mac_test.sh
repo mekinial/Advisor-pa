@@ -134,7 +134,25 @@ out=$(pa todo_list open 2>&1); ! echo "$out" | grep -q Traceback && ok "todo_lis
 out=$(pa daily_reminders --dry 2>&1); ! echo "$out" | grep -q Traceback && ok "daily_reminders --dry runs" || bad "daily_reminders" "$out"
 out=$(pa line status 2>&1); ! echo "$out" | grep -q Traceback && ok "line status runs" || bad "line status" "$out"
 
-step "6. Background jobs (launchd)"
+step "6. 'PA update ready' note (a pretend GitHub copy on this machine)"
+g() { git -c user.name=Test -c user.email=test@example.invalid -c init.defaultBranch=main -c core.autocrlf=false -c core.safecrlf=false "$@"; }
+out=$(pa kit_update 2>&1)
+echo "$out" | grep -q "Couldn't check" && ! echo "$out" | grep -q Traceback && ok "no git copy: a clear message, no crash" || bad "kit_update without git" "$out"
+g init -q . && g add -A && g commit -qm base && g clone -q --bare . "$T/github.git" && g remote add origin "$T/github.git" \
+  && g fetch -q origin && g branch -q -u origin/main >/dev/null 2>&1
+expect "up to date when nothing is new" "Up to date" pa kit_update
+g clone -q "$T/github.git" "$T/dev" && (cd "$T/dev" \
+  && printf '# Changelog\n\n## 99.0.0 (test)\n- **Made-up test update.** Nothing real.\n' > c.md \
+  && tail -n +2 CHANGELOG.md >> c.md && mv c.md CHANGELOG.md && g commit -qam "test version" && g push -q origin main)
+: > "$LOG"
+expect "sees the new version on 'GitHub'" "99.0.0 (Made-up test update)" pa kit_update --post
+grep -q '"sendMessage".*PA update ready: 99.0.0' "$LOG" && ok "posts one line in General" || bad "update note not posted" "$(cat "$LOG")"
+: > "$LOG"; pa kit_update --post >/dev/null 2>&1
+! grep -q '"sendMessage"' "$LOG" && ok "doesn't post the same version twice" || bad "posted the same version again" "$(cat "$LOG")"
+g pull -q --ff-only >/dev/null 2>&1
+expect "after updating: up to date" "Up to date" pa kit_update
+
+step "7. Background jobs (launchd)"
 if [ $MAC = 1 ] && [ $QUICK = 0 ]; then
   out=$(./setup.sh background 2>&1); rc=$?
   [ $rc = 0 ] && ok "setup.sh background finished" || bad "setup.sh background (exit $rc)" "$out"

@@ -130,6 +130,8 @@ health checks, agendas, client handouts) covers all six:
   only; no NRIC/policy/bank/phone numbers; health one short line at most) and `./pa households show "<name>"`
   (1.6.0: one message per household a day, to whoever handles the insurance; reviews offered to both).
 - **"Update the PA"** → run `./update.sh` (Mac and Windows) and reply with what changed (it restarts the line itself).
+- **"Is there an update?"** → `./pa kit_update` (prints what's new, or "Up to date."). The watchdog checks once a
+  day by itself and posts one "📦 PA update ready" line in General per new version; updating stays their choice.
 
 ## Client analysis (financial-health-check skill, optional)
 - "Health check", "FIC", "needs / gap analysis", "is X on track": use the `financial-health-check` skill in

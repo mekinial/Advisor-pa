@@ -7,6 +7,7 @@ It restarts the line when:
      for 20+ min (read from the activity log Drafts/Office/events.jsonl, session id from tg-line.json).
 After a restart the line reloads the recent chat (tg_line_hooks.py) and a "🔄 Back" line is posted in General.
 Never starts a second copy. Logs to Drafts/Status/watchdog.log.
+Also runs the once-a-day "PA update ready" check (Tools/kit_update.py --auto).
 It also spots a line that is stuck on a start-up question (e.g. "trust this folder?") and says so once instead of
 restarting it every 5 minutes, because restarting can't answer the question.
 Start/stop go through Tools/line.py (Mac: hidden tmux session "pa-line"; Windows: hidden console window).
@@ -114,5 +115,17 @@ def main():
                 "I still remember our chat; resend it if I don't pick it up.")
 
 
+def kit_update():
+    """Once a day (9am-9pm): a line in General when a newer kit version is out (Tools/kit_update.py, 1.6.4).
+    Its own process with a time limit, so a slow or failed check never holds up the watchdog."""
+    try:
+        C.run_hidden(PY + [os.path.join(ROOT, "Tools", "kit_update.py"), "--auto"], capture_output=True, timeout=150)
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        kit_update()

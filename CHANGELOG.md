@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.4 (11 Dec 2026)
+- **"PA update ready" note.** Once a day (9am-9pm) the watchdog checks GitHub for a newer kit version and, if there
+  is one, posts one line in Telegram General: "📦 PA update ready: 1.6.5 (...). Reply "update the PA" to get it."
+  Once per new version, small fixes between versions don't ping, and offline or no-git copies stay silent. Updating
+  stays the adviser's choice. Ask any time with `./pa kit_update` (Tools/kit_update.py). Only copies on 1.6.4 or
+  later get the note, so this one update still has to be passed on by hand. The Mac test now covers it.
+
 ## 1.6.3 (11 Dec 2026)
 - **Automatic Mac test.** Every change to the kit is now tested on a fresh Mac on GitHub
   (`tests/mac_test.sh`, "Mac test" under the repo's Actions tab). It runs `./setup.sh`, the Telegram posting

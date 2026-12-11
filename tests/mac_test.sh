@@ -19,7 +19,12 @@ MAC=0; [ "$(uname)" = "Darwin" ] && MAC=1
 PASS=0; FAIL=0; FAILED=()
 
 ok()   { PASS=$((PASS + 1)); printf "  \033[32mPASS\033[0m %s\n" "$1"; }
-bad()  { FAIL=$((FAIL + 1)); FAILED+=("$1"); printf "  \033[31mFAIL\033[0m %s\n" "$1"; [ -n "${2:-}" ] && printf "%s\n" "$2" | sed 's/^/       /' | head -15; }
+bad()  { FAIL=$((FAIL + 1)); FAILED+=("$1"); printf "  \033[31mFAIL\033[0m %s\n" "$1"; [ -n "${2:-}" ] && printf "%s\n" "$2" | sed 's/^/       /' | head -15
+         # On GitHub: also show it as an error note on the run page (readable without signing in)
+         if [ -n "${GITHUB_ACTIONS:-}" ]; then
+           local d; d=$(printf "%s" "${2:-}" | tail -8 | tr '\n' '|' | sed 's/%/%25/g' | cut -c1-900)
+           echo "::error title=Mac test: $1::${d:-no output}"
+         fi; }
 step() { printf "\n\033[1m%s\033[0m\n" "$1"; }
 # expect "<name>" "<text that must appear>" <command...>
 expect() {
@@ -144,5 +149,5 @@ else
 fi
 
 printf "\n\033[1mResult: %d passed, %d failed\033[0m\n" $PASS $FAIL
-for f in "${FAILED[@]}"; do echo "  - $f"; done
+for f in ${FAILED[@]+"${FAILED[@]}"}; do echo "  - $f"; done
 [ $FAIL = 0 ]

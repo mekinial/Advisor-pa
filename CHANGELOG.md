@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 (11 Dec 2026)
+- **Missed-brief check reads the run logs too.** The morning brief doesn't always write its "posted" line on the
+  status board, so `./pa health_check --only brief` now also counts a morning-brief run that finished; it only warns
+  when the brief didn't run or was cut off.
+
 ## 1.6.1 (11 Dec 2026)
 - **Morning brief no longer freezes.** It used to call the Google Calendar connector itself; an unattended scheduled
   run can't answer the connector's approval prompt, so it waited ~48 min and was cut off without posting. The daily

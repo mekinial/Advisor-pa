@@ -18,7 +18,7 @@ Checks (today):
     the daily To message task runs that, so a brief that froze is caught the next morning, not weeks later.
 Nothing here sends anything; it only reads files.
 """
-import os, sys, json, datetime
+import os, time, sys, json, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOARD = os.path.join(ROOT, "Drafts", "Status", "board.jsonl")
@@ -104,10 +104,50 @@ def check_drive():
     return None
 
 
+def brief_runs(day):
+    """(finished, cut off) morning-brief runs that started on `day`, read from Claude's run logs (1.6.2: the brief
+    doesn't always log its done line, so the logs are the evidence)."""
+    import glob, re
+    tag = re.compile(r'scheduled-task name=\\?"morning-brief\\?"')
+    fin = stop = 0
+    for f in glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", "*", "*.jsonl")):
+        try:
+            if os.path.getmtime(f) < time.time() - 3 * 86400 or os.path.getsize(f) > 30_000_000:
+                continue
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                head = [next(fh, "") for _ in range(12)]
+            line = next((l for l in head if tag.search(l)), None)
+            if not line:
+                continue
+            ts = json.loads(line).get("timestamp", "")
+            if datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone().date() != day:
+                continue
+            with open(f, "rb") as fh:
+                fh.seek(max(0, os.path.getsize(f) - 40000))
+                tail = fh.read().decode("utf-8", "replace")
+        except Exception:
+            continue
+        msgs = []
+        for ln in tail.splitlines():
+            try:
+                d = json.loads(ln)
+            except Exception:
+                continue
+            if d.get("type") in ("user", "assistant"):
+                msgs.append(json.dumps(d, ensure_ascii=False))
+        cut = any("doesn't want to proceed" in m or "[Request interrupted" in m or '"isApiErrorMessage": true' in m
+                  for m in msgs[-3:])
+        stop += cut
+        fin += not cut
+    return fin, stop
+
+
 def check_brief(day):
     rows = board_today(day)
     ok = [r for r in rows if r.get("agent") == "coordinator" and r["kind"] == "done"
           and "morning brief posted" in r["what"].lower()]
+    if not ok and brief_runs(day)[0]:
+        return None
     if not ok:
         when = "yesterday" if day < datetime.date.today() else "today"
         return f"Morning brief didn't post {when} (open its last run in Scheduled tasks to see where it stopped)"

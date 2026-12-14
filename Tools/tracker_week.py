@@ -1,4 +1,4 @@
-"""What the PA can count for the Performance Tracker for one week (1.6.6). Read only: it never writes to the tracker.
+"""What the PA can count for the Performance Tracker for one week (1.6.6; TOP row 1.6.8). Read only: it never writes to the tracker.
 
     ./pa tracker_week                       the week (Mon-Sun) that ends on the most recent Sunday (today if Sunday)
     ./pa tracker_week --week-ending 2026-12-13
@@ -6,11 +6,13 @@
     ./pa tracker_week --mark 2026-12-13     remember that this week was logged (so a rerun never adds it twice)
 
 Counts come only from Drafts/Follow-ups/contact-log.csv, messages the adviser marked done (sent) that week. A
-"replied" row is the client answering an earlier message, not a new action, so it isn't counted.
+"replied" row is the client answering an earlier message, so it isn't counted (except a TOP client's first reply).
   🎂 Birthday review                         -> Business Development row "Repeat & reviews"          (bd-repeat-reviews)
   💰 Premium due / 🚨 Payments / 🎂 wishes   -> "CRM touchpoints or gesture"                       (bd-ec-crm-touchpoints)
-  👋 New clients (TOP)                     -> listed only: the tracker fills "TOP — transfer of policies" itself
-                                              from client profiles (Source = TOP) and says not to log it by hand.
+  👋 New clients (TOP)                     -> "TOP — transfer of policies"                          (bd-cold-top)
+     an intro sent, a nudge on that intro (🔁, done), or the client's FIRST reply to it (status "replied").
+     Counted even though the tracker's note says it fills that row from profiles: profiles only count TOP clients
+     marked Source = TOP, not the outreach.
 One person counts once per row per week. Each count is logged on the date of that person's first message that week.
 Also lists the week's new pipeline notes (Drafts/Meetings/pipeline-changes.md): meetings, pitches and sales go on the
 client's profile in the tracker, which needs the adviser's yes (the tracker's own rule), so the task only proposes them.
@@ -32,6 +34,7 @@ ROWS = [  # (contact-log section starts with, tracker row key, row label); first
     ("🚨", "bd-ec-crm-touchpoints", "CRM touchpoints or gesture"),
     ("🎉", "bd-ec-crm-touchpoints", "CRM touchpoints or gesture"),
 ]
+TOP_ROW = ("bd-cold-top", "TOP — transfer of policies")
 
 
 def week_of(sunday):
@@ -42,36 +45,58 @@ def last_sunday(today):
     return today - D.timedelta(days=(today.weekday() + 1) % 7)
 
 
-def counts(mon, sun):
-    rows, top = {}, {}
+def _log_rows():
     try:
         f = open(LOG, encoding="utf-8")
     except OSError:
-        return rows, top
+        return []
+    out = []
     for r in csv.DictReader(f):
         try:
             day = D.date.fromisoformat(str(r.get("Date", ""))[:10])
         except ValueError:
             continue
-        if not (mon <= day <= sun):
-            continue
-        sec, name, status = str(r.get("Type", "")), " ".join(str(r.get("Name", "")).split()), str(r.get("Status", ""))
-        if not name:
-            continue
+        name = " ".join(str(r.get("Name", "")).split())
+        if name:
+            out.append((day, str(r.get("Type", "")), name, str(r.get("Status", ""))))
+    return sorted(out, key=lambda x: x[0])
+
+
+def counts(mon, sun):
+    rows = {}
+
+    def add(key, label, name, day):
+        row = rows.setdefault(key, {"key": key, "label": label, "people": {}})
+        p = row["people"].get(name.upper())
+        if not p or day < p[1]:
+            row["people"][name.upper()] = (name, day)
+
+    intro_sent, replied = set(), set()       # TOP people: intro sent / already replied (up to that day)
+    for day, sec, name, status in _log_rows():
+        if day > sun:
+            break
+        u, week = name.upper(), mon <= day
         if sec.startswith("👋"):
-            if status.startswith(("done", "replied")):
-                top.setdefault(name.upper(), (name, day))
+            if status.startswith("done"):
+                intro_sent.add(u)
+                if week:
+                    add(*TOP_ROW, name, day)
+            elif status.startswith("replied"):
+                if week and u not in replied:
+                    add(*TOP_ROW, name, day)
+                replied.add(u)
             continue
-        if not status.startswith(COUNTED):
+        if sec.startswith("🔁"):
+            if week and status.startswith(COUNTED) and u in intro_sent and u not in replied:
+                add(*TOP_ROW, name, day)
+            continue
+        if not week or not status.startswith(COUNTED):
             continue
         for start, key, label in ROWS:
             if sec.startswith(start):
-                row = rows.setdefault(key, {"key": key, "label": label, "people": {}})
-                p = row["people"].get(name.upper())
-                if not p or day < p[1]:
-                    row["people"][name.upper()] = (name, day)
+                add(key, label, name, day)
                 break
-    return rows, top
+    return rows
 
 
 def notes(mon, sun):
@@ -122,14 +147,13 @@ def main():
     if sun.weekday() != 6:
         sys.exit(f"{sun} is not a Sunday: give the Sunday the week ends on.")
     mon, sun = week_of(sun)
-    rows, top = counts(mon, sun)
+    rows = counts(mon, sun)
     res = {
         "week": f"{mon} to {sun}", "monday": str(mon), "sunday": str(sun),
         "already_logged_by_pa": done_weeks().get(str(sun)),
         "bd_rows": [{"key": r["key"], "label": r["label"], "times": len(r["people"]),
                      "people": [{"name": n, "date": str(d)} for n, d in sorted(r["people"].values(), key=lambda x: x[1])]}
                     for r in rows.values()],
-        "top_replies_not_logged": [n for n, _ in sorted(top.values(), key=lambda x: x[1])],
         "pipeline_notes": notes(mon, sun),
     }
     if "--json" in a:
@@ -141,8 +165,6 @@ def main():
         print(f"  {r['label']}: {r['times']}  ({'; '.join(p['name'] for p in r['people'])})")
     if not res["bd_rows"]:
         print("  Nothing to count from the contact log this week.")
-    if top:
-        print(f"  TOP intros/replies (the tracker counts these itself): {'; '.join(res['top_replies_not_logged'])}")
     for n in res["pipeline_notes"]:
         print(f"  {n['date']} {n['client']}: {' | '.join(n['notes'])[:160]}")
 

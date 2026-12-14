@@ -136,6 +136,12 @@ out=$(pa line status 2>&1); ! echo "$out" | grep -q Traceback && ok "line status
 expect "tracker_api without a token: clear message" "run ./pa tracker_api token" pa tracker_api check
 out=$(pa tracker_week 2>&1); ! echo "$out" | grep -q Traceback && ok "tracker_week runs" || bad "tracker_week" "$out"
 expect "tracker_week refuses a non-Sunday" "not a Sunday" pa tracker_week --week-ending 2026-12-12
+# 1.6.8: TOP intros, nudges and first replies count in the TOP row
+cp Drafts/Follow-ups/contact-log.csv "$T/contact-log.bak"
+printf '%s\n' '2026-11-30,TEST TOP ONE,👋 New clients (TOP),,done' '2026-12-08,TEST TOP ONE,🔁 Nudge (no reply yet),sent 30 Nov,done' \
+  '2026-12-09,TEST TOP TWO,👋 New clients (TOP),,replied' '2026-12-10,TEST TOP THREE,👋 New clients (TOP),,expired' >> Drafts/Follow-ups/contact-log.csv
+expect "tracker_week counts the TOP row (nudge + first reply = 2)" "TOP — transfer of policies: 2" pa tracker_week --week-ending 2026-12-13
+cp "$T/contact-log.bak" Drafts/Follow-ups/contact-log.csv
 # 1.6.5: expired Claude sign-in (a pretend line chat whose last reply is Claude's "Please run /login")
 expect "sign-in check: OK with no line chat" "Sign-in OK" pa telegram_watchdog --check-login
 mkdir -p "$HOME/.claude/projects/pa-test"

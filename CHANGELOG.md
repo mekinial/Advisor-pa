@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.8 (14 Dec 2026)
+- **Tracker: TOP row counted.** The Sunday tracker fill now also logs the "TOP — transfer of policies" row: TOP
+  intros sent, nudges on them and each TOP client's first reply. If the tracker's API refuses a row, it's typed on
+  the tracker website (when Claude in Chrome is connected) or listed for you to type in.
+
 ## 1.6.7 (14 Dec 2026)
 - **Tracker: your own token.** The Sunday Performance Tracker fill now uses each adviser's own tracker token
   instead of a Claude app connector. Get yours from the tracker's owner, then run `./pa tracker_api token` in a

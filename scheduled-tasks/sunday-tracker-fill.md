@@ -15,7 +15,11 @@ read, print or ask for the token).
    - Otherwise call `log_bd_activity` once per person (`./pa tracker_api call log_bd_activity '{...}'`): `row` = the key, `date` = that person's date, `times` = 1,
      `names` = [their name as written] (one name per count, the tracker wants them). Use only the rows and people from step 1: never
      add, guess or round a number.
-   - Never log the "TOP — transfer of policies" row: the tracker fills it from client profiles itself.
+   - The "TOP — transfer of policies" row (bd-cold-top) IS logged like the others, even though the tracker's note
+     says it fills it from profiles (profiles only count TOP clients, not the outreach).
+   - If the API refuses or fails for a row: if Claude in Chrome is connected, type that row's number on the tracker
+     website instead (the right year > My sheet > that row and week) and say so; otherwise put "<row> <n>: type it in
+     by hand" in the step 7 post. Never retry a refused call more than once.
 5. Don't call `set_daily_status`, `submit_plans`, `log_week_options`, `add_challenge_rep` or anything that changes a
    client profile. Those need the adviser's own yes (the tracker's rule). Instead, from `pipeline_notes`, list at most
    5 items that look like a tracker entry (a sale accepted or submitted, a review or opening/closing meeting held, a

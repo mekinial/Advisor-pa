@@ -18,5 +18,6 @@ Default (1.5.1): only the morning brief, so the adviser gets one message a day. 
 and/or evening wrap, create those tasks too; the morning brief then reuses briefs that already exist and the
 wrap line simply repeats less.
 | Week ahead | Sunday 8:01pm | sunday-week-ahead.md |
+| Performance Tracker fill (optional, 1.6.6: config `tracker.enabled`; needs the tracker's connector in the Claude app) | Sunday 9:15pm | sunday-tracker-fill.md |
 | Nightly WhatsApp check (optional: whatsapp.enabled; opens chats only if whatsapp.read_chats) | 4:30am daily | nightly-whatsapp-check.md |
 | Auto-resume after usage limit (optional) | every 30 min | auto-resume.md |

@@ -32,6 +32,7 @@ DEFAULTS = {
                  "call_minutes": 30, "home_area": "", "far_areas": [], "travel_minutes": 30, "far_travel_minutes": 45,
                  "video_prep_minutes": 15},
     "cases": {"chase_days": {"client": 3, "clinic": 5, "insurer": 7}},
+    "tracker": {"enabled": False},
 }
 
 

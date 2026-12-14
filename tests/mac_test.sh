@@ -133,6 +133,8 @@ out=$(pa health_check 2>&1); rc=$?
 out=$(pa todo_list open 2>&1); ! echo "$out" | grep -q Traceback && ok "todo_list open runs" || bad "todo_list" "$out"
 out=$(pa daily_reminders --dry 2>&1); ! echo "$out" | grep -q Traceback && ok "daily_reminders --dry runs" || bad "daily_reminders" "$out"
 out=$(pa line status 2>&1); ! echo "$out" | grep -q Traceback && ok "line status runs" || bad "line status" "$out"
+out=$(pa tracker_week 2>&1); ! echo "$out" | grep -q Traceback && ok "tracker_week runs" || bad "tracker_week" "$out"
+expect "tracker_week refuses a non-Sunday" "not a Sunday" pa tracker_week --week-ending 2026-12-12
 # 1.6.5: expired Claude sign-in (a pretend line chat whose last reply is Claude's "Please run /login")
 expect "sign-in check: OK with no line chat" "Sign-in OK" pa telegram_watchdog --check-login
 mkdir -p "$HOME/.claude/projects/pa-test"

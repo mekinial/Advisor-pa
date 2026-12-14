@@ -342,13 +342,15 @@ def main():
         people, bad = resolve_refs(st, rest)
         names = []
         for w in people:
-            ps = sorted([k for k, it in st["items"].items() if k.startswith("P|") and _who(it) == w
+            # 1.6.6: overdue lines ("O|", 🚨 Payments) close too; every open line for that same due date
+            ps = sorted([k for k, it in st["items"].items() if k.startswith(("P|", "O|")) and _who(it) == w
                          and it["status"] == "open" and k.split("|")[2] <= str(today() + datetime.timedelta(45))],
                         key=lambda k: k.split("|")[2])
             if not ps:
                 bad.append(f"{w.title()}: no open premium reminder"); continue
+            for k in [k for k in ps if k.split("|")[2] == ps[0].split("|")[2]]:
+                st["items"][k].update(status="done", done=str(today()), replied=str(today()))
             it = st["items"][ps[0]]
-            it["status"] = "done"; it["done"] = str(today()); it["replied"] = str(today())
             log(today(), it, "paid (seen in WhatsApp)")
             names.append(f"{it['label']} ({it['detail'].split(' · ')[0]})")
         save(st)

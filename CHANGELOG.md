@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.6 (14 Dec 2026)
+- **Overdue and lapsed premiums.** The daily To message list now starts with "🚨 Payments (urgent)": premiums past
+  their due date and plans already lapsed, each with where it stands: just pay (still in grace), pay within 14 days
+  of the lapse notice, or the reinstatement form + premium by a date, per GE plan family (Tools/premium_rules.py,
+  from the GE product and guidelines libraries). The client draft explains it in plain words. `./pa todo_list paid
+  "<name>"` closes it.
+- **Monthly plans paid by hand.** Monthly plans on GIRO or card still get nothing. Ones paid by hand (cash, or
+  MediSave with a cash part) get one reminder every 3 months, 7 days before that month's due date; the first one
+  offers to set up GIRO. Reminders also say when a premium is paid by hand and how much.
+- Both need 4 optional columns at the end of "All Policies" (in the template now): Payment method, Next premium,
+  Cash outlay, Next due date, typed in from your GE policy listing. Without them nothing changes.
+- **Performance Tracker on Sundays (optional).** For advisers on the Planners Inc Performance Tracker with its
+  connector in the Claude app: a Sunday 9:15pm task logs the week's Business Development counts the PA can see
+  (birthday review invites → Repeat & reviews; premium/payment reminders and birthday wishes → CRM touchpoints,
+  one per person, with names) and lists sales and reviews for you to confirm. It never answers the tracker's
+  daily check-in for you and never logs the TOP row (the tracker fills that itself). Turn on: config.json
+  `tracker.enabled`, then ask Claude to add the task (scheduled-tasks/sunday-tracker-fill.md). See the week's
+  counts any time: `./pa tracker_week`.
+
 ## 1.6.5 (14 Dec 2026)
 - **Sign-in alert.** When the PA's Claude sign-in runs out, it answers every Telegram message with "Please run /login"
   and nothing gets through. The watchdog now spots that, posts one "⚠️ sign-in ran out" line with the 2-minute fix

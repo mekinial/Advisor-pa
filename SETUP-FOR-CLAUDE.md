@@ -95,6 +95,16 @@ Show them the finished Me.md and the "me", "top", "schedule" parts of config.jso
   their usage every 30 minutes).
 - Run the daily To message task once now ("Run now") to test.
 
+## 6a. Performance Tracker (optional, 1.6.6, ask them)
+- Ask: "Do you use the Planners Inc Performance Tracker?" If not, skip.
+- If yes: they connect the tracker's connector in the Claude app (Settings → Connectors) with the link/token the
+  tracker's owner gave them (never paste a token into chat or a file). Check it works by calling its `list_years`.
+- Set `tracker.enabled` to true in config.json and create the "Performance Tracker fill" task (Sunday 9:15pm,
+  scheduled-tasks/sunday-tracker-fill.md). It logs only Business Development counts the PA can see, never the
+  daily check-in, and lists sales/reviews for them to confirm.
+- Tell them: the tracker has its own daily "Any work done today?" check-in; once they answer it the first time,
+  3 working days in a row with no answer alert their leader and director. The Sunday task doesn't answer it for them.
+
 ## 6b. WhatsApp reply check (optional, ask them)
 - Explain in two lines: each night it looks at who sent the last WhatsApp message for everyone they have messaged
   from the To message list, read only, never message text. Ask if they want it.

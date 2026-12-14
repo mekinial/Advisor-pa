@@ -64,6 +64,10 @@
     "_help": "1.5.0 claims / servicing / new-case tracker (./pa cases). chase_days: how many days before the board reminds you to chase the client, the clinic/hospital, or the insurer (after you submitted).",
     "chase_days": {"client": 3, "clinic": 5, "insurer": 7}
   },
+  "tracker": {
+    "_help": "1.6.6, optional. The Planners Inc Performance Tracker. enabled: the Sunday 9:15pm task logs the week's Business Development counts the PA can see (birthday review invites -> Repeat & reviews; premium/payment reminders and birthday wishes -> CRM touchpoints) and lists sales/reviews for you to confirm. Needs the tracker's connector in the Claude app (from the tracker's owner).",
+    "enabled": false
+  },
   "drive_sync": {
     "_help": "Optional. Local file -> folder inside 'My Drive' (Google Drive for desktop), copied when it changes. Example: \"Data/Client Policies.xlsx\": \"Clients\""
   }

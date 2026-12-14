@@ -5,8 +5,16 @@ Drafts/Reminders/reminders-YYYY-MM-DD.html with one tap-to-open WhatsApp link pe
 
 Rules (agreed with the adviser, 12 Nov 2026):
 - Premium reminder 14 days before each due date, for in-force regular-premium policies paid
-  Yearly / Half Yearly / Quarterly. Monthly and single-premium policies get none.
+  Yearly / Half Yearly / Quarterly. Single-premium policies get none.
   General insurance (no premium status) is treated as a yearly renewal.
+- 1.6.6, only if "All Policies" has the payment columns (Payment method, Next premium, Cash outlay, Next due date,
+  typed in from the adviser's GE policy listing; all optional):
+  - the reminder says whether it's paid by hand (Cash, or MediSave with a cash part) and how much;
+  - monthly plans on GIRO / card get nothing; hand-paid monthly ones get one reminder every 3 months (MONTHLY_EVERY),
+    7 days before that month's due date, the first one offering GIRO;
+  - overdue premiums (Next due date passed, or a hand-paid one with no date) and plans already Lapsed go on the
+    "🚨 Payments (urgent)" list with where they stand: just pay (grace), pay within 14 days of the lapse notice, or
+    reinstatement form + premium by a date (premium_rules.py, per GE plan family). Daily runs only.
 - Birthday review invite 30 days before the birthday.
 - Only contacts with "Send reminders" = Yes (i.e. clients with policies in the file, not themselves).
 - No policy numbers in messages.
@@ -31,6 +39,11 @@ STEP = {"Yearly": 12, "Half Yearly": 6, "Quarterly": 3}
 # wish on the day instead (added to the To message list by todo_list.py add). Upper-case policyholder names.
 NO_BIRTHDAY_REVIEW = C.upper_set(C.LISTS["no_birthday_review"])  # config.json lists.no_birthday_review
 FREQ_WORD = {"Yearly": "yearly", "Half Yearly": "half-yearly", "Quarterly": "quarterly"}
+# 1.6.6: hand-paid monthly plans get a reminder every MONTHLY_EVERY months, MONTHLY_LEAD days before that month's due
+# date; overdue once the file's Next due date is MONTHLY_OVERDUE_AFTER days past; skipped MONTHLY_STOP_BEHIND+ days behind.
+MONTHLY_EVERY, MONTHLY_LEAD, MONTHLY_OVERDUE_AFTER, MONTHLY_STOP_BEHIND = 3, 7, 14, 90
+GIRO_LINE = " If you'd like it to go out on its own each month, I can help you set up GIRO, just let me know!"
+COMPANY = C.ME.get("company") or "the insurer"
 
 
 def add_months(d, n, day):
@@ -123,7 +136,202 @@ def with_intro(text, call, prev):
     return text
 
 
-def build(start, end):
+def pay_note(prods, due):
+    """(flag for the list, sentence for the message) from the policies workbook's payment columns: Payment method,
+    Next premium, Cash outlay, Next due date (1.6.6: optional; typed in from the adviser's GE policy listing).
+    "By hand" = nothing collects it automatically: method Cash, or MediSave only with a cash part on top.
+    The amount is quoted only when the workbook's Next due date is this same due date; a later year's premium
+    is not known yet, so then it just says the amount is to be confirmed."""
+    known = [p for _, _, p in prods if p.get("Payment method")]
+    if not known:
+        return "", ""
+    by_hand, hand, unsure = 0.0, False, False
+    for p in known:
+        m = str(p["Payment method"])
+        amt = p.get("Next premium") if m == "Cash" else (p.get("Cash outlay") or 0) if m == "MediSave" else 0
+        if m != "Cash" and not amt:
+            continue  # GIRO, card, or MediSave covers all of it
+        hand = True
+        nd = p.get("Next due date")
+        if amt and nd and nd.date() == due:
+            by_hand += amt
+        else:
+            unsure = True
+    if not hand:
+        return ("auto-paid" if len(known) == len(prods) else ""), ""
+    if by_hand and not unsure:
+        return (f"💵 by hand ${by_hand:,.2f}",
+                f" ${by_hand:,.2f} of this isn't on GIRO or card, so it needs to be paid by then.")
+    return "💵 by hand, amount to confirm", " This one isn't on GIRO or card, so it needs to be paid by then."
+
+
+def paid_log():
+    """{NAME: [dates]} of premiums the adviser confirmed paid ("./pa todo_list paid", logged in contact-log.csv)."""
+    import csv
+    out = defaultdict(list)
+    try:
+        for r in csv.DictReader(open(os.path.join(os.path.dirname(OUT_DIR), "Follow-ups", "contact-log.csv"),
+                                     encoding="utf-8")):
+            if str(r.get("Status", "")).startswith("paid"):
+                out[str(r["Name"]).upper()].append(datetime.date.fromisoformat(r["Date"]))
+    except Exception as e:
+        print("Paid log check skipped:", type(e).__name__, e)
+    return out
+
+
+def hand_paid(p):
+    """True when nothing collects this plan's premium automatically (pay_note's "by hand")."""
+    return pay_note([(p["Product name"], p["Premium frequency"], p)], None)[0].startswith("💵")
+
+
+def giro_offered():
+    """Names (upper case) who were already sent a monthly reminder with the GIRO offer (To message list, done)."""
+    import json
+    try:
+        st = json.load(open(os.path.join(os.path.dirname(OUT_DIR), "Follow-ups", "todo-list.json"), encoding="utf-8"))
+        return {str(v.get("name", "")).upper() for k, v in st["items"].items()
+                if k.startswith("P|") and "monthly by hand" in str(v.get("detail", "")) and v.get("status") == "done"}
+    except Exception as e:
+        print("GIRO offer check skipped:", type(e).__name__, e)
+        return set()
+
+
+def monthly_items(contacts, policies, start, end):
+    """1.6.6: hand-paid monthly plans
+    get a reminder every MONTHLY_EVERY months, MONTHLY_LEAD days before that month's due date (GE's day of the month
+    if the file has it, else the issue date's). Skipped when the file shows the client paid ahead of that date, or
+    MONTHLY_STOP_BEHIND+ days behind (then it's the overdue list's job). The first one offers GIRO."""
+    groups = defaultdict(list)
+    for p in policies:
+        name = p["Policyholder"]
+        if name not in contacts or p["Status"] != "Inforce" or p["Premium status"] != "Regular": continue
+        if p["Premium frequency"] != "Monthly" or not p["Issue date"] or not hand_paid(p): continue
+        nd = p["Next due date"].date() if p.get("Next due date") else None
+        if nd and nd < start - datetime.timedelta(MONTHLY_STOP_BEHIND): continue
+        base = nd or p["Issue date"].date()
+        exp = p["Premium expiry date"].date() if p["Premium expiry date"] else None
+        lo, hi = start + datetime.timedelta(MONTHLY_LEAD), end + datetime.timedelta(MONTHLY_LEAD)
+        k = ((lo.year - base.year) * 12 + lo.month - base.month) // MONTHLY_EVERY - 1
+        while True:
+            due = add_months(base, k * MONTHLY_EVERY, base.day)
+            k += 1
+            if due > hi: break
+            if due < lo or due <= p["Issue date"].date() or (exp and due > exp) or (nd and due < nd): continue
+            groups[(name, due)].append(p)
+    # One message per person per round: plans due within 14 days of each other share the earliest reminder.
+    merged = []
+    for (name, due) in sorted(groups, key=lambda x: (x[0], x[1])):
+        if merged and merged[-1][0] == name and (due - merged[-1][1]).days <= 14:
+            merged[-1][2].append((due, groups[(name, due)]))
+        else:
+            merged.append((name, due, [(due, groups[(name, due)])]))
+    offered, items = giro_offered(), []
+    for name, due, parts in merged:
+        c = contacts[name]
+        call = c.get("Call them") or name.title()
+        ps = [p for _, pp in parts for p in pp]
+        products = " and ".join(sorted({p["Product name"] for p in ps}))
+        amt = sum(p.get("Next premium") or 0 for p in ps if p.get("Payment method") == "Cash") + \
+            sum(p.get("Cash outlay") or 0 for p in ps if p.get("Payment method") == "MediSave")
+        if len(parts) == 1:
+            text = (f"Hi {call}, just a friendly reminder that the monthly premium for your {products} is due on "
+                    f"{fmt(due)}, as it isn't on GIRO or card.")
+        else:
+            each = " and ".join(f"{' and '.join(sorted({p['Product name'] for p in pp}))} on {fmt(dd)}" for dd, pp in parts)
+            text = (f"Hi {call}, just a friendly reminder that the monthly premiums for your {each} are coming up, "
+                    "as they aren't on GIRO or card.")
+        if name.upper() not in offered:
+            text += GIRO_LINE
+        else:
+            text += " Let me know if you have any questions!"
+        flag = f"💵 monthly by hand" + (f" ${amt:,.2f}/mo" if amt else "") + f" · every {MONTHLY_EVERY} months"
+        items.append((due - datetime.timedelta(MONTHLY_LEAD), "Premium due", name, c, text,
+                      f"Due {fmt(due)} - {products} || {flag}"))
+    return items
+
+
+OVERDUE_LOOKBACK = 3 * 366  # older than this: too stale to act on from the file
+OVERDUE_META = {}  # (name, due) -> (stage key, act-by date) for send_telegram
+
+
+def overdue_items(contacts, policies, today, intro):
+    """1.6.6: premiums past their due date, with each plan's own grace / reinstatement rules
+    (premium_rules.py) so the adviser knows whether the client can just pay or now needs the reinstatement form too.
+    Overdue = GE's own Next due date (policies workbook) is before today, or, with no GE date, a premium paid by
+    hand whose due date has passed. Skipped when the adviser logged it paid (./pa todo_list paid) after it fell due.
+    Only clients with Send reminders = Yes; yearly / half-yearly / quarterly regular premiums, like the reminders."""
+    import premium_rules as pr
+    paid = paid_log()
+    groups = defaultdict(list)
+    for p in policies:
+        name = p["Policyholder"]
+        lapsed = p["Status"] == "Lapsed"
+        if name not in contacts or p["Status"] not in ("Inforce", "Lapsed") or p["Premium status"] != "Regular": continue
+        monthly = p["Premium frequency"] == "Monthly"
+        if p["Policy type"] == "General" or not p["Issue date"]: continue
+        if p["Premium frequency"] not in STEP and not monthly: continue
+        nd = p.get("Next due date")
+        if lapsed and not nd: continue  # lapsed long ago with no date in the file: can't tell where it stands
+        if monthly and not lapsed:  # monthly: only hand-paid plans with GE's date, 14+ days behind
+            if not nd or not hand_paid(p) or nd.date() > today - datetime.timedelta(MONTHLY_OVERDUE_AFTER): continue
+            if nd.date() < today - datetime.timedelta(365): continue  # a year+ behind: known, not a missed payment
+        if nd:
+            due = nd.date()
+        else:
+            flag, _ = pay_note([(p["Product name"], p["Premium frequency"], p)], None)
+            if not flag.startswith("💵"): continue  # auto-paid or payment method unknown: can't tell it's overdue
+            exp = p["Premium expiry date"].date() if p["Premium expiry date"] else None
+            past = due_dates_between(p["Issue date"].date(), STEP[p["Premium frequency"]],
+                                     today - datetime.timedelta(400), today - datetime.timedelta(1), exp)
+            if not past: continue
+            due = past[-1]
+        if not (today - datetime.timedelta(OVERDUE_LOOKBACK) <= due < today): continue
+        if any(x >= due - datetime.timedelta(45) for x in paid.get(name.upper(), [])): continue
+        groups[(name, due)].append(p)
+    asof = datetime.date.fromtimestamp(os.path.getmtime(XLSX))
+    items = []
+    for (name, due), ps in groups.items():
+        c = contacts[name]
+        call = c.get("Call them") or name.title()
+        stages = [(p["Product name"], pr.stage(p["Product name"], due, today, lapsed=p["Status"] == "Lapsed")) for p in ps]
+        any_lapsed = any(p["Status"] == "Lapsed" for p in ps)
+        any_monthly = any(p["Premium frequency"] == "Monthly" for p in ps)
+        by_stage = defaultdict(list)
+        for prod, st in stages:
+            by_stage[st["stage"]].append((prod, st))
+        products = " and ".join(sorted({x[0] for x in stages}))
+        payflag, _ = pay_note([(p["Product name"], p["Premium frequency"], p) for p in ps], due)
+        if payflag == "auto-paid":
+            payflag = "auto-pay didn't go through?"
+        text = (f"Hi {call}, a gentle reminder that the {'monthly ' if any_monthly else ''}premium for your {products} "
+                f"was due on {fmt(due)}, and " + (f"{COMPANY}'s records now show it as lapsed." if any_lapsed
+                                                  else f"it doesn't show as paid on {COMPANY}'s side yet."))
+        for s in ("grace", "auto", "apl", "holiday", "reinstate"):
+            if s in by_stage:  # plans in the same stage can have different dates: quote the earliest
+                first = min((x[1] for x in by_stage[s]), key=lambda st: st.get("act_by") or datetime.date.max)
+                text += " " + pr.client_sentence(first, " and ".join(sorted({x[0] for x in by_stage[s]})))
+        if any_lapsed and not any(s in by_stage for s in ("auto", "reinstate")):
+            text += " Let me check what's needed to bring it back and get back to you."
+        if any_monthly:
+            text += GIRO_LINE
+        text += " If it's already been paid, please ignore this 🙏"
+        key = " ".join(name.upper().replace(",", "").split())
+        if key in intro:
+            text = with_intro(text, call, intro[key])
+        per = {prod: st["note"] for prod, st in stages}
+        adv = next(iter(per.values())) if len(set(per.values())) == 1 else " | ".join(f"{p}: {k}" for p, k in per.items())
+        acts = [st["act_by"] for _, st in stages if st.get("act_by")]
+        stage_key = "+".join(sorted(by_stage))
+        if any_monthly:  # a monthly date goes stale fast: say how fresh the file is
+            payflag = " · ".join(x for x in (payflag, f"monthly · file {asof:%d %b}") if x)
+        detail = f"Due {fmt(due)} - {products} || {adv}" + (f" · {payflag}" if payflag else "")
+        OVERDUE_META[(name, due)] = (stage_key, min(acts) if acts else due)
+        items.append((today, "Premium overdue", name, c, text, detail))
+    return items
+
+
+def build(start, end, catchup=False):
+    """catchup = a daily run (not a --days preview): also adds the overdue list."""
     contacts, policies = load()
     intro = top_not_introduced()
     items = []  # (remind_date, kind, name, contact, text, detail)
@@ -139,13 +347,22 @@ def build(start, end):
         issue = p["Issue date"].date()
         exp = p["Premium expiry date"].date() if p["Premium expiry date"] else None
         if p["Policy type"] == "General": exp = None  # end of cover = renewal, not end of premiums
-        for due in due_dates_between(issue, STEP[freq], start + datetime.timedelta(PREMIUM_LEAD),
-                                     end + datetime.timedelta(PREMIUM_LEAD), exp):
-            groups[(p["Policyholder"], due, p["Policy type"] == "General")].append((p["Product name"], freq))
+        lo, hi = start + datetime.timedelta(PREMIUM_LEAD), end + datetime.timedelta(PREMIUM_LEAD)
+        nd = p.get("Next due date")
+        if nd and freq == "Yearly" and hasattr(nd, "month"):
+            # 1.6.6: GE's own due date (from the policy listing) beats one worked out from the issue date
+            dues = sorted({d for y in (lo.year, hi.year)
+                           for d in [datetime.date(y, nd.month, min(nd.day, calendar.monthrange(y, nd.month)[1]))]
+                           if lo <= d <= hi})
+        else:
+            dues = due_dates_between(issue, STEP[freq], lo, hi, exp)
+        for due in dues:
+            groups[(p["Policyholder"], due, p["Policy type"] == "General")].append((p["Product name"], freq, p))
     for (name, due, gi), prods in groups.items():
         c = contacts.get(name)
         call = (c or {}).get("Call them") or "there"
         products = " and ".join(sorted({x[0] for x in prods}))
+        payflag, paytext = pay_note(prods, due)
         if gi:
             text = (f"Hi {call}, just a friendly reminder that your {products} "
                     f"{'policies are' if len(prods) > 1 else 'policy is'} due for renewal on {fmt(due)}. "
@@ -153,12 +370,20 @@ def build(start, end):
         else:
             words = sorted({FREQ_WORD[x[1]] for x in prods})
             text = (f"Hi {call}, just a friendly reminder that the {'/'.join(words)} premium for your "
-                    f"{products} is due on {fmt(due)}. Let me know if you have any questions!")
+                    f"{products} is due on {fmt(due)}.{paytext} Let me know if you have any questions!")
         key = " ".join(name.upper().replace(",", "").split())
         if key in intro:
             text = with_intro(text, call, intro[key])
         items.append((due - datetime.timedelta(PREMIUM_LEAD), "Premium due", name, c, text,
-                      f"Due {fmt(due)} - {products}"))
+                      f"Due {fmt(due)} - {products}" + (f" || {payflag}" if payflag else "")))
+
+    for it in monthly_items(contacts, policies, start, end):  # 1.6.6: hand-paid monthly plans
+        key = " ".join(it[2].upper().replace(",", "").split())
+        items.append(it[:4] + (with_intro(it[4], (it[3] or {}).get("Call them") or it[2].title(), intro[key])
+                               if key in intro else it[4],) + it[5:])
+
+    if catchup:  # 1.6.6, daily runs only: overdue premiums and where they stand (grace / lapsed / reinstatement)
+        items += overdue_items(contacts, policies, end, intro)
 
     # birthdays
     for name, c in contacts.items():
@@ -231,14 +456,16 @@ def main():
             last = datetime.date.fromisoformat(open(STATE).read().strip())
             if last < today: start = max(last + datetime.timedelta(1), today - datetime.timedelta(6))
         path = os.path.join(OUT_DIR, f"reminders-{today}.html")
-    items = build(start, end)
+    items = build(start, end, catchup=not days)
     write_html(items, start, end, path)
     if prepare:
         print(send_telegram(items, prepare=True)); return
     if not days and not dry:  # 1.6.0: a --dry run used to move the last-run marker
         open(STATE, "w").write(str(today))
     n_p = sum(1 for x in items if x[1] == 'Premium due'); n_b = sum(1 for x in items if x[1] == 'Birthday review')
-    print(f"{len(items)} reminders ({n_p} premium, {n_b} birthday) {fmt(start)}-{fmt(end)}")
+    n_o = sum(1 for x in items if x[1] == 'Premium overdue')
+    print(f"{len(items)} reminders ({n_p} premium, {n_b} birthday" + (f", {n_o} overdue" if n_o else "")
+          + f") {fmt(start)}-{fmt(end)}")
     print(path)
     if telegram and not dry:  # 1.4.6: --telegram --dry used to post for real
         print(send_telegram(items))
@@ -372,7 +599,7 @@ def combine(items):
     return url, detail
 
 
-SECTION_ORDER = ["📌 Follow-ups", "🔁 Nudge (no reply yet)", "💰 Premium due", "🎂 Birthday review", "👋 New clients (TOP)", "⏳ Still open"]
+SECTION_ORDER = ["🚨 Payments (urgent)", "📌 Follow-ups", "🔁 Nudge (no reply yet)", "💰 Premium due", "🎂 Birthday review", "👋 New clients (TOP)", "⏳ Still open"]
 
 
 def send_telegram(items, dry=False, prepare=False):
@@ -390,11 +617,25 @@ def send_telegram(items, dry=False, prepare=False):
     st = td.load()
     for rd, kind, name, c, text, detail in items:
         who = (c or {}).get("Call them") or name.title()
+        if kind == "Premium overdue":  # 1.6.6: one line per stage, so it comes back when the stage changes
+            detail, _, note = detail.partition(" || ")
+            due, _, prods = detail.partition(" - ")
+            dd = datetime.datetime.strptime(due.replace("Due ", ""), "%d/%m/%Y").date()
+            stage_key, act_by = OVERDUE_META.get((name, dd), ("", dd))
+            prods = prods if len(prods) <= 40 else prods[:38] + "…"
+            key, sec, det = f"O|{name}|{dd:%Y-%m-%d}|{stage_key}", "🚨 Payments (urgent)", f"due {dd:%d %b} · {prods} · {note}"
+            it = td.register(st, key, sec, name, who, det, wa_link(c, text),
+                             "⚠️ name" if c and c.get("Name to check") else "", day)
+            if isinstance(it, dict):
+                it.setdefault("due", act_by.isoformat())
+            continue
         if kind == "Premium due":
+            detail, _, payflag = detail.partition(" || ")  # 1.6.6: how it's paid (pay_note), kept whole
             due, _, prods = detail.partition(" - ")
             dd = datetime.datetime.strptime(due.replace("Due ", ""), "%d/%m/%Y")
             prods = prods if len(prods) <= 40 else prods[:38] + "…"
-            key, sec, det = f"P|{name}|{dd:%Y-%m-%d}", "💰 Premium due", f"due {dd:%d %b} · {prods}"
+            key, sec, det = (f"P|{name}|{dd:%Y-%m-%d}", "💰 Premium due",
+                             f"due {dd:%d %b} · {prods}" + (f" · {payflag}" if payflag else ""))
         else:
             key, sec, det = f"B|{name}|{rd.year}", "🎂 Birthday review", detail.replace("Birthday ", "bday ")
         td.register(st, key, sec, name, who, det, wa_link(c, text),

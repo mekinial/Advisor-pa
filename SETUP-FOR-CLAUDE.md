@@ -97,8 +97,10 @@ Show them the finished Me.md and the "me", "top", "schedule" parts of config.jso
 
 ## 6a. Performance Tracker (optional, 1.6.6, ask them)
 - Ask: "Do you use the Planners Inc Performance Tracker?" If not, skip.
-- If yes: they connect the tracker's connector in the Claude app (Settings → Connectors) with the link/token the
-  tracker's owner gave them (never paste a token into chat or a file). Check it works by calling its `list_years`.
+- If yes: they need their OWN token from the tracker's owner (one per adviser; never someone else's). They run
+  `./pa tracker_api token` themselves in a terminal and paste it at the hidden prompt: it's saved in
+  ~/.advisor-pa/tracker-token, outside the PA folder. Never ask them to paste it in chat, and never read or print
+  it. Then `./pa tracker_api check` should list the tracker years.
 - Set `tracker.enabled` to true in config.json and create the "Performance Tracker fill" task (Sunday 9:15pm,
   scheduled-tasks/sunday-tracker-fill.md). It logs only Business Development counts the PA can see, never the
   daily check-in, and lists sales/reviews for them to confirm.

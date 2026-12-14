@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.7 (14 Dec 2026)
+- **Tracker: your own token.** The Sunday Performance Tracker fill now uses each adviser's own tracker token
+  instead of a Claude app connector. Get yours from the tracker's owner, then run `./pa tracker_api token` in a
+  terminal and paste it (hidden; saved outside the PA folder, never shared, never in a chat).
+  `./pa tracker_api check` shows whether it works. Without a token the Sunday task posts one line saying so.
+
 ## 1.6.6 (14 Dec 2026)
 - **Overdue and lapsed premiums.** The daily To message list now starts with "🚨 Payments (urgent)": premiums past
   their due date and plans already lapsed, each with where it stands: just pay (still in grace), pay within 14 days
@@ -11,8 +17,7 @@
   offers to set up GIRO. Reminders also say when a premium is paid by hand and how much.
 - Both need 4 optional columns at the end of "All Policies" (in the template now): Payment method, Next premium,
   Cash outlay, Next due date, typed in from your GE policy listing. Without them nothing changes.
-- **Performance Tracker on Sundays (optional).** For advisers on the Planners Inc Performance Tracker with its
-  connector in the Claude app: a Sunday 9:15pm task logs the week's Business Development counts the PA can see
+- **Performance Tracker on Sundays (optional).** For advisers on the Planners Inc Performance Tracker: a Sunday 9:15pm task logs the week's Business Development counts the PA can see
   (birthday review invites → Repeat & reviews; premium/payment reminders and birthday wishes → CRM touchpoints,
   one per person, with names) and lists sales and reviews for you to confirm. It never answers the tracker's
   daily check-in for you and never logs the TOP row (the tracker fills that itself). Turn on: config.json

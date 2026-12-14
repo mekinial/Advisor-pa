@@ -1,16 +1,18 @@
 Fill the adviser's Performance Tracker for the week that ends today (Sunday), then post one summary line to their
-private Telegram group HQ. Folder: <PA>. Only for advisers who use the Planners Inc Performance Tracker and have its
-connector set up in the Claude app (config.json `tracker.enabled`: true). Never contact clients, never delete anything.
+private Telegram group HQ. Folder: <PA>. Only for advisers who use the Planners Inc Performance Tracker and saved
+their own token (`./pa tracker_api token`, config.json `tracker.enabled`: true). Never contact clients, never delete
+anything. Every tracker call goes through `./pa tracker_api call <tool> '<json args>'` (it uses their token; never
+read, print or ask for the token).
 
 1. `cd <PA> && ./pa tracker_week --json`. If `already_logged_by_pa` has a date, stop: "Tracker: week already logged".
-2. Check the tracker connector is there: call its `list_years` tool. If there's no such tool or it fails, run
-   `./pa telegram_post main "⚠️ Tracker not filled: its connector isn't connected in the Claude app. Reconnect it (Settings > Connectors), then say 'fill the tracker for last week'."`
+2. `./pa tracker_api check`. If it says "Not working", run
+   `./pa telegram_post main "⚠️ Tracker not filled: <its reason in a few words>. At the computer: ./pa tracker_api token, then say 'fill the tracker for last week'."`
    and stop.
-3. Call the tracker's `get_logging_guide` and follow its rules (it changes; read it each time).
-4. Call `list_bd_categories` with `date` = the Sunday. For each row in `bd_rows` from step 1:
+3. `./pa tracker_api call get_logging_guide '{}'` and follow its rules (it changes; read it each time).
+4. `./pa tracker_api call list_bd_categories '{"date": "<Sunday>"}'`. For each row in `bd_rows` from step 1:
    - If that row's category already shows `loggedThisWeek` > 0, don't add to it (it may already hold these). List it
      under "check on the site" instead.
-   - Otherwise call `log_bd_activity` once per person: `row` = the key, `date` = that person's date, `times` = 1,
+   - Otherwise call `log_bd_activity` once per person (`./pa tracker_api call log_bd_activity '{...}'`): `row` = the key, `date` = that person's date, `times` = 1,
      `names` = [their name as written] (one name per count, the tracker wants them). Use only the rows and people from step 1: never
      add, guess or round a number.
    - Never log the "TOP — transfer of policies" row: the tracker fills it from client profiles itself.

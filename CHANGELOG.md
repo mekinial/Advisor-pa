@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.5 (14 Dec 2026)
+- **Sign-in alert.** When the PA's Claude sign-in runs out, it answers every Telegram message with "Please run /login"
+  and nothing gets through. The watchdog now spots that, posts one "⚠️ sign-in ran out" line with the 2-minute fix
+  (open a terminal, `claude`, `/login`), and restarts the PA by itself within 5 minutes of signing in again.
+  Check by hand any time: `./pa telegram_watchdog --check-login`. The Mac test covers it.
+
 ## 1.6.4 (11 Dec 2026)
 - **"PA update ready" note.** Once a day (9am-9pm) the watchdog checks GitHub for a newer kit version and, if there
   is one, posts one line in Telegram General: "📦 PA update ready: 1.6.5 (...). Reply "update the PA" to get it."

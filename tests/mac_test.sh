@@ -133,6 +133,15 @@ out=$(pa health_check 2>&1); rc=$?
 out=$(pa todo_list open 2>&1); ! echo "$out" | grep -q Traceback && ok "todo_list open runs" || bad "todo_list" "$out"
 out=$(pa daily_reminders --dry 2>&1); ! echo "$out" | grep -q Traceback && ok "daily_reminders --dry runs" || bad "daily_reminders" "$out"
 out=$(pa line status 2>&1); ! echo "$out" | grep -q Traceback && ok "line status runs" || bad "line status" "$out"
+# 1.6.5: expired Claude sign-in (a pretend line chat whose last reply is Claude's "Please run /login")
+expect "sign-in check: OK with no line chat" "Sign-in OK" pa telegram_watchdog --check-login
+mkdir -p "$HOME/.claude/projects/pa-test"
+printf '%s\n' '{}' '{"type":"assistant","message":{"content":[{"type":"text","text":"Please run /login · API Error"}]}}' \
+  > "$HOME/.claude/projects/pa-test/mac-test-sid.jsonl"
+cp Drafts/Status/tg-line.json "$T/tg-line.bak" 2>/dev/null
+echo '{"session_id": "mac-test-sid", "started": 0}' > Drafts/Status/tg-line.json
+expect "sign-in check: spots 'Please run /login'" "Sign-in expired" pa telegram_watchdog --check-login
+rm -f Drafts/Status/tg-line.json; cp "$T/tg-line.bak" Drafts/Status/tg-line.json 2>/dev/null
 
 step "6. 'PA update ready' note (a pretend GitHub copy on this machine)"
 g() { git -c user.name=Test -c user.email=test@example.invalid -c init.defaultBranch=main -c core.autocrlf=false -c core.safecrlf=false "$@"; }

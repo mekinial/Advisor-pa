@@ -1,6 +1,7 @@
 """Run an agent task as a separate background job on this computer, so the Telegram chat stays free.
 
-  ./pa run_job start <agent> "<task>"    start a job; prints its id at once
+  ./pa run_job start <agent> "<task>" [--chrome]   start a job; prints its id at once (--chrome, 1.6.9: the job
+                                        may use Claude in Chrome, e.g. a WhatsApp check in WhatsApp Web)
   ./pa run_job list                       running + recent jobs
   ./pa run_job show <id>                  the job's result text
 
@@ -49,14 +50,14 @@ def jobs():
     return out
 
 
-def start(agent, task):
+def start(agent, task, chrome=False):
     if agent not in TOPIC:
         sys.exit(f"Unknown agent '{agent}'. Use one of: {', '.join(TOPIC)}")
     running = [j for j in jobs() if j["status"] == "running"]
     if len(running) >= 3:
         sys.exit("3 jobs are already running; wait for one to finish (run_job list).")
     jid = time.strftime("%Y%m%d-%H%M%S") + "-" + agent
-    m = {"id": jid, "agent": agent, "task": task[:500], "status": "running", "started": time.time()}
+    m = {"id": jid, "agent": agent, "task": task[:500], "status": "running", "started": time.time(), "chrome": chrome}
     save(m)
     p = C.start_detached(PY + [os.path.abspath(__file__), "_run", jid], cwd=ROOT,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
@@ -84,6 +85,8 @@ def _run(jid):
     out_md = os.path.join(JOBS, jid + ".md")
     env = dict(os.environ); env.pop("ADMIN_TEAM_LINE", None)
     cmd = [C.claude_bin(), "-p", prompt, "--permission-mode", "auto"] + (["--add-dir", *ADD_DIRS] if ADD_DIRS else [])
+    if m.get("chrome"):
+        cmd.append("--chrome")
     try:
         r = C.run_hidden(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                          timeout=3 * 3600, env=env)
@@ -115,8 +118,10 @@ def main():
     a = sys.argv[1:]
     if not a:
         sys.exit(__doc__)
+    chrome = "--chrome" in a
+    a = [x for x in a if x != "--chrome"]
     if a[0] == "start" and len(a) >= 3:
-        start(a[1], " ".join(a[2:]))
+        start(a[1], " ".join(a[2:]), chrome)
     elif a[0] == "_run":
         _run(a[1])
     elif a[0] == "list":

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.9 (18 Dec 2026)
+- **WhatsApp check any time.** Say "check WhatsApp" (desktop chat or Telegram) and the PA reads every chat with
+  something new since the last check (nightly or on demand), updates the notes and the drafts on today's To message
+  list, and re-posts the list in place of the earlier one, so the topic keeps ONE list. New skill
+  `.claude/skills/whatsapp-check` (used by the nightly task too), `./pa wa_check` (remembers when the last check ran),
+  `./pa daily_reminders --refresh`, and `./pa run_job start ... --chrome` for the Telegram-started check.
+  `./pa todo_list add --draft` for someone already on today's list now updates their line instead of adding a second.
+  Needs whatsapp.read_chats, as before.
+- **Reads the conversation, not the preview.** Chats are picked by name and opened; what was said decides the draft.
+- **Non-clients as possible prospects.** Friends and other contacts are read too and noted (internal). Life news or
+  money talk shows up in the report under "👀 Possible prospects". No draft and no pipeline entry for them unless they
+  asked you something; you decide.
+- **Client group chats.** Groups with clients (e.g. a couple + you) can be listed with `./pa wa_notes group-add
+  "<group>" "<client>" "<client>"` (also `groups`, `group-of`, `group-remove`) and are then read like a 1:1 client
+  chat. Notes go under each member.
+- **Week ahead: clashing slots.** When a client suggests a time you're busy, it goes on the To message list as
+  "⚠️ Clash" with a reply offering other slots, and the Sunday week ahead lists every clash still open.
+- **Pipeline notes that aren't a contact.** `./pa pipeline_update "<name>" --note "..." --no-contact` adds a note
+  without changing Last Contact. An exact name now wins over longer names that contain it.
+
 ## 1.6.8 (14 Dec 2026)
 - **Tracker: TOP row counted.** The Sunday tracker fill now also logs the "TOP — transfer of policies" row: TOP
   intros sent, nudges on them and each TOP client's first reply. If the tracker's API refuses a row, it's typed on

@@ -19,6 +19,13 @@ Client list = Contacts sheet of the policies file (rows with "Has policies in th
 in Review due / In progress / Client (closed). Tracked = top-already-messaged.csv, a notes file, or a no-chat mark
 from the last 90 days.
 
+Client group chats (1.6.9): some clients chat with you in a group (e.g. a couple + you). Listed groups are read like
+a 1:1 client chat instead of being skipped. Notes go under each member's name.
+  ./pa wa_notes group-add "<group name>" "<client>" ["<client>" ...]   add / update a group
+  ./pa wa_notes group-remove "<group name>"
+  ./pa wa_notes groups                  list the client groups
+  ./pa wa_notes group-of "<name>"       listed groups this person is in (read them before drafting)
+
 Files: Drafts/WhatsApp Notes/<Name>.md (one per person; a saved tag like "(TOP Mary)" is dropped).
 """
 import sys, os, re, csv, datetime
@@ -31,6 +38,7 @@ NOTES = os.path.join(ROOT, "Drafts", "WhatsApp Notes")
 PIPE = os.path.join(ROOT, "Data", "pipeline.csv")
 TOPCSV = os.path.join(ROOT, "Drafts", "Follow-ups", "top-already-messaged.csv")
 NOCHAT = os.path.join(NOTES, "_no-chat.csv")
+GROUPS = os.path.join(ROOT, "Drafts", "Follow-ups", "client-groups.json")
 POLICIES = C.POLICIES_XLSX
 CLIENT_STAGES = ("Review due", "In progress", "Client (closed)")
 BLOCK = [(re.compile(r"\b[STFGM]\d{7}[A-Z]\b", re.I), "[NRIC removed]"),
@@ -91,10 +99,67 @@ def show(name):
     print(open(p, encoding="utf-8").read())
 
 
+def _groups():
+    import json
+    if not os.path.exists(GROUPS):
+        return {}
+    return json.load(open(GROUPS, encoding="utf-8"))
+
+
+def _save_groups(g):
+    import json
+    os.makedirs(os.path.dirname(GROUPS), exist_ok=True)
+    json.dump(g, open(GROUPS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def _group_key(g, name):
+    want = " ".join(str(name).split()).casefold()
+    for k in g:
+        if " ".join(k.split()).casefold() == want:
+            return k
+
+
+def group_add(name, members):
+    g = _groups()
+    k = _group_key(g, name) or " ".join(name.split())
+    g[k] = {"members": [" ".join(m.split()) for m in members], "added": datetime.date.today().isoformat()}
+    _save_groups(g)
+    print(f"Client group saved: {k} -> {', '.join(g[k]['members'])}")
+
+
+def group_remove(name):
+    g = _groups()
+    k = _group_key(g, name)
+    if not k:
+        print(f"No client group called {name}"); return
+    del g[k]
+    _save_groups(g)
+    print(f"Removed client group: {k}")
+
+
+def groups():
+    g = _groups()
+    if not g:
+        print("No client groups yet."); return
+    for k, v in sorted(g.items()):
+        print(f"{k}: {', '.join(v['members'])}")
+
+
+def group_of(name):
+    want = set(words(name))
+    hits = [k for k, v in _groups().items()
+            if want and any(want <= set(words(m)) or (set(words(m)) and set(words(m)) <= want) for m in v["members"])]
+    print("\n".join(hits) if hits else "no client group")
+
+
 def known(chat):
     cw = set(words(chat))
     tag = re.search(r"\(([^)]*)\)", str(chat))
     hits = []
+    g = _groups()
+    k = _group_key(g, chat)
+    if k:
+        hits.append(f"client group (read it like a 1:1 client chat): {', '.join(g[k]['members'])}")
     if tag and "TOP" in tag.group(1).upper():
         hits.append(f"TOP client (tag: {tag.group(1)})")
     for src, col in ((PIPE, "Client"), (TOPCSV, "Name")):
@@ -258,5 +323,13 @@ if __name__ == "__main__":
         known(a[1])
     elif a[:1] == ["list"]:
         lst()
+    elif a[:1] == ["group-add"] and len(a) >= 3:
+        group_add(a[1], a[2:])
+    elif a[:1] == ["group-remove"] and len(a) == 2:
+        group_remove(a[1])
+    elif a[:1] == ["groups"]:
+        groups()
+    elif a[:1] == ["group-of"] and len(a) == 2:
+        group_of(a[1])
     else:
         sys.exit(__doc__)

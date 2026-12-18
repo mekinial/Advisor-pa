@@ -60,6 +60,11 @@ def main():
     L.append(f"• 👋 {dr.TOP_PER_DAY} new TOP clients a day")
     if still:
         L.append(f"• ⏳ {len(still)} still open from this week")
+    # 1.6.9: client-suggested slots that clash with your calendar, shown by name every week until handled
+    clash = [it["label"] for it in st["items"].values()
+             if it["status"] == "open" and str(it.get("detail", "")).startswith("⚠️ Clash")]
+    if clash:
+        L.append(f"• ⚠️ {len(clash)} suggested slots clash, offer another time: {html.escape(names(clash), quote=False)}")
 
     # pipeline focus
     with open(PIPE, encoding="utf-8-sig", newline="") as f:

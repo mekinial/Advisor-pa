@@ -17,6 +17,12 @@ add it only after their yes. Either way this is the adviser's OWN calendar: it i
 - "Maybe", "let me check", a day with no time, or only the adviser offering = NOT confirmed. Don't add; keep it as a
   follow-up (`./pa todo_list add`).
 - If the place isn't settled yet, still add it with location "Place TBC" (or "<area> (place TBC)").
+- **The client suggests a time that clashes** (1.6.9): when the CLIENT proposes a specific date AND time and their
+  calendar is busy then (`list_events`, including travel buffers), don't add it. Put it on the To message list so it
+  shows daily and in the Sunday week ahead:
+  `./pa todo_list add "<name>" "⚠️ Clash: suggested <Thu 26 Nov 3pm>, you have <what> then" --date <today> --draft
+  "<short reply in their voice: thanks, that time is taken, offer 2 free slots in the next 1-2 weeks>"`
+  (the what text MUST start with "⚠️ Clash" so `./pa week_ahead` lists it). Also say so in one line if they're chatting.
 
 ## Steps
 1. **Duplicates and clashes**: `list_events` (Google Calendar) for that day. If an event for this person already

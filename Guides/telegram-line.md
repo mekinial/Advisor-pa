@@ -94,6 +94,12 @@ CLAUDE.md still apply to everything here.
   (`todo_list paid`), flags claims/servicing requests, and adds/updates calendar events (add-meeting-to-calendar).
   REPLY chats are marked unread again (unread = "I still need to reply"). The only typing allowed in WhatsApp is a
   client's name in the chat search box. Never send.
+- **"Check WhatsApp" / "run the check" / "WA check" / "check my chats" / "update the drafts"** (any time of day,
+  1.6.9; needs whatsapp.read_chats) → `./pa run_job start follow-up "WhatsApp check now: follow
+  .claude/skills/whatsapp-check/SKILL.md, mode now" --chrome`. Reply "On it: WhatsApp check (new since
+  <`./pa wa_check since`>). Today's list gets replaced in 📲 To message." It reads only chats with something new since
+  the last check (nightly or on demand), updates notes and drafts, and re-posts today's list in place of the earlier
+  one. One at a time: if `./pa run_job list` shows one running, say so. Never read WhatsApp in the line itself.
 - **WhatsApp notes**: before drafting a message, brief or reply for someone, run `./pa wa_notes show "<name>"` for
   context. Internal only, never client-facing; no NRIC/policy/bank/phone numbers; health one short line at most.
 - **Checks and helpers (1.6.0)**:

@@ -23,6 +23,8 @@ Usage:  py daily_reminders.py [YYYY-MM-DD] [--days N]
   default date = today; --days N previews N days starting at that date (one combined file).
   Without --days, it also catches up any days missed since the last run (max 7).
   --prepare (1.6.0): put today's lines on the To message list without posting (so ./pa draft_check can run first).
+  --refresh (1.6.9): re-post TODAY's list with the updated drafts and take the earlier post down (one list in the
+  topic). Used after a WhatsApp check. Nothing is posted if today's list isn't out yet. --dry = preview.
 """
 import sys, os, datetime, calendar, html, urllib.parse
 from collections import defaultdict
@@ -443,6 +445,11 @@ def main():
     if dry: args.remove("--dry")
     prepare = "--prepare" in args  # 1.6.0: register today's lines, no post, last-run marker unchanged
     if prepare: args.remove("--prepare")
+    # 1.6.9: every WhatsApp check (nightly or on demand) updates the drafts: --refresh re-posts TODAY's list with the
+    # new drafts and deletes the earlier post(s), so the topic keeps ONE list. Not posted yet today -> no post (the
+    # morning run posts it). Only the list, nothing else repeated. --dry = preview.
+    refresh = "--refresh" in args
+    if refresh: args.remove("--refresh")
     if "--days" in args:
         i = args.index("--days"); days = int(args[i + 1]); del args[i:i + 2]
     today = datetime.date.fromisoformat(args[0]) if args else datetime.date.today()
@@ -456,6 +463,13 @@ def main():
             last = datetime.date.fromisoformat(open(STATE).read().strip())
             if last < today: start = max(last + datetime.timedelta(1), today - datetime.timedelta(6))
         path = os.path.join(OUT_DIR, f"reminders-{today}.html")
+    if refresh:
+        import todo_list as td
+        if str(today) not in td.load().get("lists", {}):
+            print("Today's list isn't posted yet: the morning run posts it with the updated drafts. Nothing posted.")
+            return
+        items = build(start, end, catchup=True)  # same as a second morning run that day (lines already on the list stay)
+        print(send_telegram(items, dry=dry, refresh=True)); return
     items = build(start, end, catchup=not days)
     write_html(items, start, end, path)
     if prepare:
@@ -602,7 +616,7 @@ def combine(items):
 SECTION_ORDER = ["🚨 Payments (urgent)", "📌 Follow-ups", "🔁 Nudge (no reply yet)", "💰 Premium due", "🎂 Birthday review", "👋 New clients (TOP)", "⏳ Still open"]
 
 
-def send_telegram(items, dry=False, prepare=False):
+def send_telegram(items, dry=False, prepare=False, refresh=False):
     """ONE daily list in HQ's "To message" topic: follow-ups due, premium reminders, birthday reviews,
     today's TOP intros, and anything not yet marked done/skip ("Still open", up to 7 days), numbered,
     with one WhatsApp button per person (2 per row). They reply "done 1 3" / "skip 2" in General
@@ -644,12 +658,14 @@ def send_telegram(items, dry=False, prepare=False):
     try:
         top, g, shown, sf = top_today(base, day)
         left = sum(1 for p in g["people"] if p["full"] not in shown and p not in top)
+        if refresh:  # 1.6.9: re-post of today's list: today's TOP intros were already counted as shown
+            left = sum(1 for p in g["people"] if p["full"] not in shown)
     except SystemExit as e:  # no TOP list yet: normal for a new setup
         print("TOP intros skipped:", e)
     except Exception as e:  # TOP list broken: still send the reminders
         print("TOP intros skipped:", type(e).__name__, e)
     for p in top:
-        if p.get("slots") and not dry and not prepare:  # hold their offered times so nobody else is offered them
+        if p.get("slots") and not dry and not prepare and not refresh:  # hold their offered times so nobody else is offered them
             g["_slots"].hold(p["full"], p["slots"])
         what = p["reason"].split(";")[0]
         if p["tier"] in (8, 9) or what.startswith(("Savings", "Investment")):
@@ -696,10 +712,12 @@ def send_telegram(items, dry=False, prepare=False):
             where[w] = len(groups); groups.append([k])
     rows = groups
     thread = topic_id(token, chat, base, "to-message") if not dry else None
-    CH, sent, failed, nums = 14, 0, 0, {}
+    CH, sent, failed, nums, ids = 14, 0, 0, {}, []
     for start in range(0, len(rows), CH):
         part = rows[start:start + CH]
         head = f"<b>📲 To message — {day:%a %d %b}</b> ({len(rows)})"
+        if refresh:
+            head += f" · updated {datetime.datetime.now():%H:%M}"
         if len(rows) > CH:
             head += f" · part {start // CH + 1}"
         lines, buttons, section = [head], [], None
@@ -730,14 +748,37 @@ def send_telegram(items, dry=False, prepare=False):
             print(msg["text"]); print("buttons:", len(buttons)); sent += 1; continue
         r = _call(token, "sendMessage", **msg)
         sent += bool(r.get("ok"))
+        if r.get("ok"):
+            ids.append((r.get("result") or {}).get("message_id"))
         failed += not r.get("ok")
         if not r.get("ok"):
             print("Telegram error:", r.get("description"))
         time.sleep(1.1)
     if dry:
         return f"DRY RUN: {len(rows)} people, nothing saved or sent"
+    # 1.6.9: remember the post's message ids, so a later check the same day can replace it (--refresh)
+    posted = st.setdefault("posted", {})
+    old_ids = posted.get(str(day), [])
+    gone, kept = 0, []
+    if refresh and not failed:  # the new list is up in full: take the earlier one(s) down, one list in the topic
+        for mid in old_ids:
+            ok = mid and _call(token, "deleteMessage", chat_id=chat, message_id=mid).get("ok")
+            gone += bool(ok)
+            if not ok:
+                kept.append(mid)
+    elif refresh:  # a part failed: keep the old list up too, so nothing is lost
+        kept = old_ids
+    posted[str(day)] = [i for i in ids if i] + kept
+    for d in sorted(posted)[:-7]:  # keep a week
+        posted.pop(d)
     st["lists"][str(day)] = nums
     td.save(st)
+    if refresh:
+        note = (f"earlier list removed ({gone} message(s))" if gone else
+                "earlier list could NOT be removed (posted before 1.6.9 or too old): delete it by hand"
+                if not old_ids or kept else "")
+        return (f"Today's list re-posted: {sent} message(s), {len(rows)} people; {note}" +
+                (f", {failed} failed" if failed else ""))
     if top and sf and not failed:
         for p in top:
             shown.setdefault(p["full"], str(day))

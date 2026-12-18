@@ -316,9 +316,29 @@ def main():
             url = TELEGRAM_ONLY.get(str((c or {}).get("Policyholder", "")).upper(), url)
         except Exception:
             pass
+        label = (c.get("Call them") if c and c.get("Call them") else name)
+        # 1.6.9: every WhatsApp check (nightly or on demand) updates the drafts, no duplicate lines: a draft for
+        # someone who already has a follow-up / nudge line showing today goes ON that line (like redraft), never a
+        # second line. Future-dated adds (--date later) still get their own line.
+        w_new = " ".join(str((c or {}).get("Policyholder") or name).upper().replace(",", "").split())
+        same = [(k, o) for k, o in st["items"].items() if draft and d <= today() and _who(o) == w_new
+                and o["status"] == "open" and o["show_from"] <= str(today()) and k.startswith(("F|", "N|"))]
+        if same:
+            same.sort(key=lambda ko: (not ko[0].startswith("F|"), not ko[1].get("context")))
+            k0, keep = same[0]
+            old_what = keep.get("detail", "")
+            base = (keep.get("url") or url or "").split("?text=")[0]
+            if base and "wa.me" in base:
+                keep["url"] = base + "?text=" + urllib.parse.quote(draft)
+            keep.update(draft=draft, context=True, detail=what, checked=str(today()))
+            for k2, o in same[1:]:
+                o["status"] = "done"; o["done"] = str(today()); o["merged"] = True; log(today(), o, "merged into one line (add)")
+            save(st)
+            print(f"Already on today's list: {keep['label']}'s line updated, no second line (was: {old_what}). "
+                  "Make sure the draft covers that too.")
+            return
         if draft and url and "wa.me" in url:
             url = url.split("?text=")[0] + "?text=" + urllib.parse.quote(draft)
-        label = (c.get("Call them") if c and c.get("Call them") else name)
         key = "F|" + name.lower() + "|" + hashlib.md5(what.encode()).hexdigest()[:6]
         it = register(st, key, "📌 Follow-ups", (c or {}).get("Policyholder") or name, label, what, url, "", d)
         it["show_from"] = str(d); it["status"] = "open"

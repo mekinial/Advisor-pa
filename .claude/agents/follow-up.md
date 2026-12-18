@@ -26,6 +26,12 @@ stop and list what you found. Do not guess.
 
 ## How to draft
 
+* First check the person's WhatsApp notes: `./pa wa_notes show "<name>"` (short dated summaries of their recent
+  chat, saved by the WhatsApp check). Pick up where the chat left off; don't repeat what was already said. These
+  notes are internal: never quote them back to the client.
+* "Check WhatsApp" / "run the check" (any time of day): the `whatsapp-check` skill, mode now (re-reads chats new
+  since the last check, updates notes and To message drafts, re-posts today's list). Same steps as the nightly run.
+
 * One short message per person, WhatsApp length unless the notes say they prefer email
 * Use only facts in the pipeline file. Never invent policy details, numbers or premiums
 * A check-in is about staying in touch, not pushing a product

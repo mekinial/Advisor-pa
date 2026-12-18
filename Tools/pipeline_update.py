@@ -1,11 +1,12 @@
 """Update one client's row in Data/pipeline.csv after a meeting or chat (the adviser approved this on 12 Nov 2026).
 
   ./pa pipeline_update "<client>" [--stage "<Stage>"] [--next "<next action>"] [--next-date YYYY-MM-DD]
-                                         [--note "<one short line>"] [--met YYYY-MM-DD] [--new] [--source "<src>"] [--dry]
+                                         [--note "<one short line>"] [--met YYYY-MM-DD] [--new] [--source "<src>"] [--no-contact] [--dry]
 
 - <client>: any part of the name ("Alex", "Woo Kah Lok"). Must match exactly ONE row, otherwise nothing is
   changed and the candidates are listed. --new adds a row instead (Stage defaults to "Lead - revive"... use --stage).
-- --met sets Last Contact (default today when --note is given). --note is appended to Key Notes as "12 Nov: ...".
+- --met sets Last Contact (default today when --note is given). --no-contact leaves Last Contact as it is
+  (for notes that are not a contact, e.g. a number copied from an old file; 1.6.9). --note is appended to Key Notes as "12 Nov: ...".
 - Keeps a daily backup in Drafts/Pipeline backups/ and logs every change in Drafts/Meetings/pipeline-changes.md.
 - Never write NRIC, policy numbers, bank details or long health details here.
 """
@@ -26,8 +27,8 @@ def opt(args, name):
 
 def main():
     a = sys.argv[1:]
-    dry, new = "--dry" in a, "--new" in a
-    a = [x for x in a if x not in ("--dry", "--new")]
+    dry, new, nocontact = "--dry" in a, "--new" in a, "--no-contact" in a
+    a = [x for x in a if x not in ("--dry", "--new", "--no-contact")]
     stage, nxt, nd, note, met, source = (opt(a, k) for k in ("--stage", "--next", "--next-date", "--note", "--met", "--source"))
     if len(a) != 1:
         sys.exit(__doc__)
@@ -41,6 +42,9 @@ def main():
         r = csv.DictReader(f); cols = r.fieldnames; rows = list(r)
     words = who.lower().split()
     hits = [x for x in rows if all(w in x["Client"].lower() for w in words)]
+    exact = [x for x in hits if x["Client"].strip().lower() == who.lower()]
+    if len(hits) > 1 and len(exact) == 1 and not new:
+        hits = exact  # e.g. "Ben" vs "Sam (Ben's friend)": the exact name wins
     if new:
         if hits:
             sys.exit(f"Not added: already in the pipeline as {', '.join(h['Client'] for h in hits)}")
@@ -55,7 +59,7 @@ def main():
     if stage: row["Stage"] = stage
     if nxt is not None: row["Next Action"] = nxt
     if nd is not None: row["Next Action Date"] = nd
-    if met or note: row["Last Contact"] = met or str(today)
+    if (met or note) and not nocontact: row["Last Contact"] = met or str(today)
     if note:
         when = datetime.date.fromisoformat(met) if met else today
         stamp = f"{when.day} {when:%b}: {note.strip()}"

@@ -2,7 +2,8 @@
 # Run it through setup.cmd (double-click, or type the line in PowerShell / Command Prompt inside this folder):
 #   setup.cmd                     Python environment, folders, their own config/template files
 #   setup.cmd background          background jobs: Telegram line at sign-in (Startup folder shortcut), watchdog every
-#                                 5 min, Drive sync every 10 min, WhatsApp check 4:07am (if on), all in Task Scheduler.
+#                                 5 min, Drive sync every 10 min, WhatsApp check 4:07am (if on), backup 5:00am (if config.json
+#                                 backup.folder is set), all in Task Scheduler.
 #                                 Run this AFTER Telegram is set up and tested.
 #   setup.cmd remove-background   turn those background jobs off again
 # Nothing here needs administrator rights, and no system or security setting is changed.
@@ -13,7 +14,7 @@ $Dir = $PSScriptRoot
 Set-Location $Dir
 $Py = Join-Path $Dir ".venv\Scripts\python.exe"
 $PyW = Join-Path $Dir ".venv\Scripts\pythonw.exe"
-$Tasks = @("AdvisorPA watchdog", "AdvisorPA Drive sync", "AdvisorPA WhatsApp check")
+$Tasks = @("AdvisorPA watchdog", "AdvisorPA Drive sync", "AdvisorPA WhatsApp check", "AdvisorPA backup")
 $Startup = Join-Path ([Environment]::GetFolderPath("Startup")) "AdvisorPA Telegram line.lnk"
 
 function Say($t) { Write-Host ""; Write-Host $t -ForegroundColor Cyan }
@@ -88,6 +89,12 @@ if ($Mode -eq "background") {
     } else {
         Remove-Job "AdvisorPA WhatsApp check" | Out-Null
         Write-Host "  WhatsApp check is off (config.json whatsapp.enabled)"
+    }
+    & $Py -c "import sys; sys.path.insert(0, 'Tools'); import pa_config as C; sys.exit(0 if C.CFG['backup'].get('folder') else 1)"
+    if ($LASTEXITCODE -eq 0) { Add-Job "AdvisorPA backup" "backup.py" "" (Daily "05:00") }
+    else {
+        Remove-Job "AdvisorPA backup" | Out-Null
+        Write-Host "  backup is off (config.json backup.folder is empty)"
     }
     if ($script:failed) { Write-Host "Some jobs could not be made (see FAILED above)."; exit 1 }
     Write-Host "Done. They run while the PC is on and they are signed in. Turn off: setup.cmd remove-background"

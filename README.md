@@ -28,6 +28,8 @@ specialist agents, running in Claude Code on the adviser's own **Mac or Windows 
   shared contact numbers (number_check.py), families treated as one (households.py), the Sunday PA report card
   (pa_report.py) and page images of a PDF (pdf_pages.py). Since 1.6.6: overdue / lapsed premiums with each plan's
   grace and reinstatement rules (premium_rules.py) and the Performance Tracker's weekly counts (tracker_week.py, tracker_api.py with your own token). Guides/visual-reports.md: how client PDFs are made visual.
+  Since 1.7.0: one client's policies in one command (client_policies.py), a nightly backup to another drive (backup.py),
+  every command on one page (Guides/tools.md, checked by tools_check.py) and plan-first proposals (Guides/proposal-plan.md).
 - scheduled-tasks/: prompts for the Claude desktop app's scheduled tasks.
 - templates/: blank client workbook, pipeline, TOP list, Me/Preferences/Voice starters.
 - Build-Your-Team/: teaching material for building your own agent team like a business (chief assistant →

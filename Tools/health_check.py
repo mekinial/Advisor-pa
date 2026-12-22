@@ -12,8 +12,9 @@ Checks (today):
     status board before 8am; "chats not opened" / "couldn't" / a needs line = it ran but couldn't read WhatsApp
     (Chrome closed, logged out, computer asleep).
   - Daily To message list (from 08:15): a follow-up "To message list" done line on the status board, or the
-    daily_reminders last-run marker = today; "not sent" / "not re-read" / a needs line = partly failed.
+    daily_reminders last-post.json / last-run marker = today; "not sent" / "not re-read" / a needs line = partly failed.
   - Drive copies (only if config.json drive_sync lists files): not older than the local file by more than 30 min.
+  - Backup (1.7.0, only if config.json backup.folder is set): the newest one is at most 2 days old.
   - Morning brief (1.6.1): a coordinator "Morning brief posted" done line. `--only brief` checks YESTERDAY's brief;
     the daily To message task runs that, so a brief that froze is caught the next morning, not weeks later.
 Nothing here sends anything; it only reads files.
@@ -23,6 +24,7 @@ import os, time, sys, json, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOARD = os.path.join(ROOT, "Drafts", "Status", "board.jsonl")
 LAST_RUN = os.path.join(ROOT, "Drafts", "Reminders", "last-run.txt")
+LAST_POST = os.path.join(ROOT, "Drafts", "Reminders", "last-post.json")
 sys.path.insert(0, os.path.join(ROOT, "Tools"))
 import pa_config as C  # noqa: E402
 
@@ -66,6 +68,13 @@ def check_list(rows):
     now = datetime.datetime.now()
     if now.hour < 8 or (now.hour == 8 and now.minute < 15):
         return None
+    try:  # 1.7.0: what daily_reminders itself recorded: a crash or a half-sent list shows even if nobody logged it
+        post = json.load(open(LAST_POST, encoding="utf-8"))
+    except Exception:
+        post = {}
+    if post.get("date") == str(datetime.date.today()) and not post.get("ok"):
+        how = "went out only partly" if str(post.get("what", "")).startswith("Sent") else "did NOT go out on Telegram"
+        return f"Today's To message list {how}: {str(post.get('what', ''))[:120]}"
     done = [r for r in rows if r.get("agent") == "follow-up" and r["kind"] in ("done", "needs")
             and "to message" in r["what"].lower()]
     marker = ""
@@ -102,6 +111,15 @@ def check_drive():
         if lag > 30 * 60:
             return f"Drive copy of {os.path.basename(src)} is {lag / 3600:.1f} h behind the computer's copy (sync job stuck?)"
     return None
+
+
+def check_backup():
+    try:
+        import backup
+        p = backup.problem()
+        return f"Backup: {p}" if p else None
+    except Exception as e:
+        return f"Backup check failed ({type(e).__name__})"
 
 
 def brief_runs(day):
@@ -159,7 +177,7 @@ def main():
         probs = [p for p in (check_brief(datetime.date.today() - datetime.timedelta(days=1)),) if p]
     else:
         rows = board_today()
-        probs = [p for p in (check_whatsapp(rows), check_list(rows), check_drive()) if p]
+        probs = [p for p in (check_whatsapp(rows), check_list(rows), check_drive(), check_backup()) if p]
     if "--json" in sys.argv:
         print(json.dumps({"ok": not probs, "problems": probs}, ensure_ascii=False))
     else:

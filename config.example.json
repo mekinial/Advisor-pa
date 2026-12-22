@@ -21,8 +21,9 @@
     "telegram_only": {}
   },
   "top": {
-    "_help": "Transferred (TOP) clients. per_day: how many new intros on each day's To message list. where_near: line used for people living near you, e.g. \"I stay at Tampines, so I'm nearby and happy to meet somewhere close to you ☺️\". near_postal_sectors: first 2 digits of nearby postal codes, e.g. [\"51\", \"52\"]. near_areas: street/area names for people without a postal code.",
+    "_help": "Transferred (TOP) clients. per_day: how many new intros on each day's To message list. first (1.7.0): true = intros at the top of the list, false = at the bottom. where_near: line used for people living near you, e.g. \"I stay at Tampines, so I'm nearby and happy to meet somewhere close to you ☺️\". near_postal_sectors: first 2 digits of nearby postal codes, e.g. [\"51\", \"52\"]. near_areas: street/area names for people without a postal code.",
     "per_day": 5,
+    "first": true,
     "where_near": "",
     "where_far": "I can meet somewhere near you, or in town if that's easier ☺️",
     "near_postal_sectors": [],
@@ -67,6 +68,10 @@
   "tracker": {
     "_help": "1.6.6, optional. The Planners Inc Performance Tracker. enabled: the Sunday 9:15pm task logs the week's Business Development counts the PA can see (birthday review invites -> Repeat & reviews; premium/payment reminders and birthday wishes -> CRM touchpoints) and lists sales/reviews for you to confirm. Needs your own tracker token (from the tracker's owner), saved with ./pa tracker_api token (kept outside this folder, never shared).",
     "enabled": false
+  },
+  "backup": {
+    "_help": "1.7.0, optional but recommended. A folder on ANOTHER drive or external disk, e.g. \"D:/PA Backup\" or \"/Volumes/MyDisk/PA Backup\". Empty = no backups. Every night at 5am the PA folder is zipped there (last 14 days + one a month for 6 months). It holds client data: keep it on your own equipment. After setting it, run setup background once.",
+    "folder": ""
   },
   "drive_sync": {
     "_help": "Optional. Local file -> folder inside 'My Drive' (Google Drive for desktop), copied when it changes. Example: \"Data/Client Policies.xlsx\": \"Clients\""

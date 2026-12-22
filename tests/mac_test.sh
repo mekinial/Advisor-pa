@@ -152,6 +152,68 @@ echo '{"session_id": "mac-test-sid", "started": 0}' > Drafts/Status/tg-line.json
 expect "sign-in check: spots 'Please run /login'" "Sign-in expired" pa telegram_watchdog --check-login
 rm -f Drafts/Status/tg-line.json; cp "$T/tg-line.bak" Drafts/Status/tg-line.json 2>/dev/null
 
+step "5b. 1.7.0: policies lookup, list order, backup"
+"$PY" - <<'EOF'
+import datetime, json, sys
+from openpyxl import load_workbook
+sys.path.insert(0, "Tools")
+f = "Data/Client Policies.xlsx"; wb = load_workbook(f); ws = wb["All Policies"]; h = [c.value for c in ws[1]]
+D = datetime.datetime; soon = D.now() + datetime.timedelta(days=60)
+def row(**k): ws.append([k.get(x) for x in h])
+row(**{"Policyholder": "TEST LOOKUP PERSON", "Policy no.": "PTEST-SECRET", "Product name": "Test Shield", "Status": "Inforce", "Issue date": D(2020, 1, 5),
+       "Premium frequency": "Yearly", "Next premium": 512.5, "Next due date": soon, "LA1 name": "TEST LOOKUP CHILD"})
+row(**{"Policyholder": "TEST LOOKUP PERSON", "Policy no.": "PTEST-SECRET2", "Product name": "Test Saver", "Status": "Terminated", "Issue date": D(2015, 1, 5)})
+wb.save(f)
+t = str(datetime.date.today())
+def it(sec, name, n, detail="", **k):
+    return dict(section=sec, name=name, label=name.title(), detail=detail, url=f"https://wa.me/650000{n}?text=Hi", flag="", status="open", show_from=t, first=t, **k)
+json.dump({"items": {
+  "F|a": it("📌 Follow-ups", "TEST ORDER FOLLOW", "0001"), "P|TEST ORDER PREMIUM|" + t: it("💰 Premium due", "TEST ORDER PREMIUM", "0002"),
+  "T|TEST ORDER NEW": it("👋 New clients (TOP)", "TEST ORDER NEW", "0003"),
+  "F|b": it("📌 Follow-ups", "TEST ORDER TURN", "0004", "Your turn: asked a question"),
+  "F|c": it("📌 Follow-ups", "TEST ORDER SENT", "0005"), "F|d": {**it("📌 Follow-ups", "TEST ORDER SENT", "0005"), "status": "done", "done": t}},
+  "lists": {}}, open("Drafts/Follow-ups/todo-list.json", "w", encoding="utf-8"), ensure_ascii=False)
+EOF
+expect "policy lookup finds a client in any name order" "TEST LOOKUP PERSON: 1 in force, 1 ended" pa client_policies "person lookup"
+expect "policy lookup shows who is covered" "covers TEST LOOKUP CHILD" pa client_policies "test lookup person"
+for o in "" --all --json --contact --funds; do out+=$(pa client_policies "test lookup person" $o 2>&1); done
+! echo "$out" | grep -q "PTEST-SECRET\|Traceback" && ok "policy lookup never shows policy numbers" || bad "policy number shown or crash" "$out"
+expect "policy lookup by plan" "1 in force with" pa client_policies --list "test shield"
+expect "policy lookup: unknown name" "No policies found" pa client_policies "Nobody Atall"
+out=$(pa daily_reminders --dry 2>&1); order=$(echo "$out" | grep -o "Test Order [A-Z][a-z]*" | awk '!s[$0]++' | sed 's/Test Order //' | tr '\n' ' ')
+[ "$order" = "New Premium Turn Follow " ] && ok "list order, and nobody messaged twice in a day" || bad "list order: $order" "$out"
+"$PY" - <<'EOF'
+import json, datetime
+json.dump({"date": str(datetime.date.today()), "ok": False, "what": "crashed: Test"}, open("Drafts/Reminders/last-post.json", "w"))
+EOF
+out=$("$PY" -X utf8 -c "import sys; sys.path.insert(0, 'Tools'); import health_check as h, datetime as d
+class T(d.datetime):
+    @classmethod
+    def now(c, tz=None): return d.datetime.combine(d.date.today(), d.time(9))
+h.datetime = type('M', (), {'datetime': T, 'date': d.date, 'timedelta': d.timedelta}); print(h.check_list([]))" 2>&1)
+echo "$out" | grep -q "did NOT go out" && ok "health check notices a list that failed to post" || bad "failed post not noticed" "$out"
+rm -f Drafts/Reminders/last-post.json
+expect "list posts to Telegram (fake)" "Sent to Telegram" pa daily_reminders --telegram
+grep -q '"ok": true' Drafts/Reminders/last-post.json && ok "the post is recorded for the health check" || bad "last-post.json" "$(cat Drafts/Reminders/last-post.json)"
+expect "backup is off until a folder is set" "Backup is off" pa backup
+setb() { "$PY" - "$1" <<'EOF'
+import json, sys; f = "config.json"; c = json.load(open(f, encoding="utf-8")); c.setdefault("backup", {})["folder"] = sys.argv[1]
+json.dump(c, open(f, "w", encoding="utf-8"), indent=2)
+EOF
+}
+setb "$T/no-such-disk/PA Backup"; expect "backup: drive not connected gives a clear message" "not connected" pa backup
+setb "Drafts/Backup"; expect "backup refuses a folder inside the PA folder" "inside the PA folder" pa backup
+mkdir -p "$T/disk"; echo "secret" > Data/my-token.json; setb "$T/disk/PA Backup"
+expect "backup is made" "ok advisor-pa-" pa backup
+expect "backup restores identically" "5 of 5 identical" pa backup --test
+expect "backup is up to date" "up to date" pa backup --status
+"$PY" -c "import glob, sys, zipfile; n = zipfile.ZipFile(glob.glob(sys.argv[1] + '/*.zip')[0]).namelist(); sys.exit(not ('PA/Data/Client Policies.xlsx' in n and 'PA/config.json' in n and not any('token.json' in x or '.venv' in x for x in n)))" "$T/disk/PA Backup" \
+  && ok "backup has the client file and settings, no tokens" || bad "backup contents"
+rm -f Data/my-token.json; setb ""
+out=$("$PY" -X utf8 -c "import sys; sys.path.insert(0, 'Tools'); from run_job import wants_connectors as w; print(w('admin-forms', 'fill the claim form'), w('admin-forms', 'add it to my Google Drive'), w('client-report', 'x'), w('follow-up', 'x', chrome=True), w('client-report', 'x', force=False))" 2>&1)
+[ "$(echo $out)" = "False True True True False" ] && ok "background jobs get connectors only when needed" || bad "wants_connectors" "$out"
+expect "command page matches the tools" "matches all" pa tools_check
+
 step "6. 'PA update ready' note (a pretend GitHub copy on this machine)"
 g() { git -c user.name=Test -c user.email=test@example.invalid -c init.defaultBranch=main -c core.autocrlf=false -c core.safecrlf=false "$@"; }
 out=$(pa kit_update 2>&1)

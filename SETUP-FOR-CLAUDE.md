@@ -139,12 +139,18 @@ Show them the finished Me.md and the "me", "top", "schedule" parts of config.jso
   checklist from the insurer's form, drafts one "what I need from you" message, and a 📎 Claims & servicing topic shows
   who to chase each morning. Chase rhythm: config.json cases.chase_days.
 
+## 6e. Nightly backup (1.7.0, recommended)
+- Ask: "Do you have a second drive or an external disk for a nightly copy of your PA folder?" Yes → set config.json
+  backup.folder to a folder on it (Windows e.g. "D:/PA Backup", Mac e.g. "/Volumes/MyDisk/PA Backup"), run `./pa backup`
+  once, then `./pa backup --test`. No → leave it empty (off). It holds client data: their own equipment only, never a
+  shared disk; a cloud folder only if their company's data rules allow it.
+
 ## 7. Background jobs
 - **Mac:** `./setup.sh background` · **Windows:** `./setup.cmd background` (no administrator rights needed).
   It turns on: the Telegram line at sign-in, the watchdog (every 5 min), Drive sync (every 10 min, only does
-  something if config.json drive_sync has entries) and, if enabled, the WhatsApp check at 4:07am.
+  something if config.json drive_sync has entries) and, if enabled, the WhatsApp check at 4:07am and the backup at 5am.
   (Mac: launchd jobs. Windows: a Startup-folder shortcut for the line and Task Scheduler tasks "AdvisorPA …".)
-  Run it again whenever whatsapp.enabled changes. The line already running from step 2.4 carries on (never two
+  Run it again whenever whatsapp.enabled or backup.folder changes. The line already running from step 2.4 carries on (never two
   copies). **Windows:** it is still in a visible window, so afterwards run `./pa line stop` then `./pa line start`
   to have it run hidden.
 - Tell them about sleep: the computer must be awake for the PA to answer (Part 5 of their guide). They change the

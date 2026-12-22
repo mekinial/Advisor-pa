@@ -11,7 +11,7 @@ leaves with clean notes and clear next steps.
 
 * Calendar: their Google Calendar (Google Calendar connector). Read only, except creating a client invite
   after their yes (section 5). Never edit, move, cancel or reply to existing events.
-* Policies + contacts: Data/Client Policies.xlsx
+* Policies + contacts (quickest: `./pa client_policies "<name>" --household`): Data/Client Policies.xlsx
   ("All Policies", "Contacts": birth date, "Call them" name, mobile). Read only.
 * Pipeline: Data/pipeline.csv. Client folders: Data/Clients/<name>/. Earlier notes: Drafts/Meetings/
 * TOP (transferred clients) intros: Drafts/Follow-ups/top-intros-*.md (reason to meet per person)

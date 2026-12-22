@@ -2,14 +2,14 @@
 # One-time setup on a Mac. Safe to run again (never overwrites their own files).
 #   ./setup.sh              Python environment, folders, their own config/template files
 #   ./setup.sh background   background jobs (launchd): Telegram line at login, watchdog every 5 min,
-#                           Drive sync every 10 min, WhatsApp check 4:07am (if on). Run this AFTER Telegram is set up and tested.
+#                           Drive sync every 10 min, WhatsApp check 4:07am (if on), backup 5:00am (if config.json backup.folder is set). Run this AFTER Telegram is set up and tested.
 #   ./setup.sh remove-background   turn those background jobs off again
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 LA="$HOME/Library/LaunchAgents"
-JOBS="com.advisorpa.line com.advisorpa.watchdog com.advisorpa.drivesync com.advisorpa.whatsapp"
+JOBS="com.advisorpa.line com.advisorpa.watchdog com.advisorpa.drivesync com.advisorpa.whatsapp com.advisorpa.backup"
 
 say() { printf "\n\033[1m%s\033[0m\n" "$1"; }
 
@@ -53,6 +53,12 @@ if [ "$1" = "background" ]; then
   else
     launchctl bootout "gui/$(id -u)/com.advisorpa.whatsapp" 2>/dev/null || true; rm -f "$LA/com.advisorpa.whatsapp.plist"
     echo "  WhatsApp check is off (config.json whatsapp.enabled)"
+  fi
+  if "$DIR/.venv/bin/python" -c "import sys; sys.path.insert(0, 'Tools'); import pa_config as C; sys.exit(0 if C.CFG['backup'].get('folder') else 1)"; then
+    plist com.advisorpa.backup at:5:00 "$DIR/.venv/bin/python" -X utf8 "$DIR/Tools/backup.py"
+  else
+    launchctl bootout "gui/$(id -u)/com.advisorpa.backup" 2>/dev/null || true; rm -f "$LA/com.advisorpa.backup.plist"
+    echo "  backup is off (config.json backup.folder is empty)"
   fi
   echo "Done. They run while the Mac is awake and signed in. Turn off: ./setup.sh remove-background"
   exit 0

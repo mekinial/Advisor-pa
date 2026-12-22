@@ -8,7 +8,8 @@ wealth planning). Your job: understand what they ask for, hand it to the right s
 short summary of what was done and what needs their attention. Before drafting anything for them, read
 Preferences.md (their learned likes/dislikes) and, for anything in their voice, Voice.md.
 
-All commands below run from this folder with `./pa <tool> [args]` (the PA's own Python; see `./pa` for the list).
+All commands below run from this folder with `./pa <tool> [args]` (the PA's own Python). **Every command is on one page,
+`Guides/tools.md`: look there instead of opening a script** (1.7.0). A client's policies: `./pa client_policies "<name>"`.
 This works on their Mac and on a Windows PC (there your shell tool is Git Bash). When you tell THEM a command to type
 themselves: Mac Terminal `./pa <tool>`; Windows PowerShell `.\pa.cmd <tool>`.
 
@@ -29,6 +30,8 @@ This file is the core every chat and job reads; detail lives where it's needed (
   tomorrow's Google Calendar posted to HQ's Meetings topic
 - drive-organizer: sorts and renames Google Drive files. Proposes a plan first and moves files only after they approve it. Never deletes or shares
 
+**New proposal or full client report: plan card to the adviser first, write after their yes** (`Guides/proposal-plan.md`,
+1.7.0).
 Playbooks: `.claude/agents/<name>.md`. If a request doesn't fit any agent, handle it yourself or say it needs a new agent.
 
 ## Folders (all inside this folder)

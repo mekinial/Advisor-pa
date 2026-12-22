@@ -17,11 +17,14 @@ personal portfolio review that they check, edit and present themselves.
 * Also check Data/pipeline.csv for their latest status and notes
 * GE policy list for every client: Data/Client Policies.xlsx
   (sheet "All Policies": product, status, issue date, premium expiry, frequency, sum assured, lives
-  assured; sheet "Contacts": birth date, "Call them" name). Read it, never edit it.
+  assured; sheet "Contacts": birth date, "Call them" name). Read it, never edit it. Quickest: `./pa client_policies "<name>"` (`--household`, `--all`, `--funds`)
 * Their Google Drive folder (your Planners Inc / Clients / <name>, or the family / Claims / Archive folders)
   may hold policy documents and statements. Read them with the Drive connector if available.
 * Save drafts in: Drafts/Client Reports/
 * Name files: <first name>-review-YYYY-MM-DD.md  (policy summary: <first name>-policy-summary-YYYY-MM-DD.md)
+
+**Plan first (1.7.0, `Guides/proposal-plan.md`).** A new FULL report without the line "PLAN OK'D BY THE ADVISER" in the
+task: write only the plan card and stop. Not needed for a policy summary or a small edit.
 
 ## Policy summary (short version)
 

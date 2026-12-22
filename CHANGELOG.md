@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.0 (22 Dec 2026)
+- **Nightly backup.** Your PA folder can be copied to a second drive or external disk at 5am (last 14 days + one a
+  month for 6 months). Off until you choose a folder: ask the PA "set up my backup", or fill config.json backup.folder
+  and run setup background once (Mac `./setup.sh background`, Windows `setup.cmd background`). `./pa backup --test`
+  proves a restore works. The morning brief warns if the newest copy is over 2 days old. It holds client data: keep it on
+  your own equipment.
+- **A client's policies in one command.** `./pa client_policies "<name>"`: in force, ended, who is covered, next due date;
+  `--household` for the family, `--list "<plan>"` for everyone with a plan. Never shows policy numbers.
+- **To message list: clearer order, one message per person a day.** New clients (TOP) first, birthday wishes, lapsed and
+  overdue premiums, premium due, review due, replies, follow-ups, nudges. Someone you already messaged today waits until
+  tomorrow, unless they replied. Prefer new clients last? config.json top.first = false.
+- **A list that failed to post is noticed.** The health check shows it, and the next run catches the day up.
+- **Plan first, then write.** For a new proposal or full report the PA sends a short plan card (who owns what, amounts,
+  riders, what's missing) and writes only after your yes. "Just do it" skips it.
+- **Lighter background jobs.** Jobs start without connectors (Google, Zoom...) unless they need them, which uses less of
+  your Claude limit. One that turns out to need them is started again with them.
+- **Every command on one page.** `Guides/tools.md`, so the PA stops reading scripts to find out how to run them.
+
 ## 1.6.9 (18 Dec 2026)
 - **WhatsApp check any time.** Say "check WhatsApp" (desktop chat or Telegram) and the PA reads every chat with
   something new since the last check (nightly or on demand), updates the notes and the drafts on today's To message

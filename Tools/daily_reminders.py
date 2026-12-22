@@ -18,6 +18,9 @@ Rules (agreed with the adviser, 12 Nov 2026):
 - Birthday review invite 30 days before the birthday.
 - Only contacts with "Send reminders" = Yes (i.e. clients with policies in the file, not themselves).
 - No policy numbers in messages.
+- 1.7.0, order of the list: new clients (TOP; config top.first = false puts them last), birthday wishes today, premium
+  reinstatement, premium lapsed, overdue but in grace, premium due, review due, they replied, follow-ups, nudges.
+  One message per person a day: someone already messaged today waits until tomorrow, unless they replied.
 
 Usage:  py daily_reminders.py [YYYY-MM-DD] [--days N]
   default date = today; --days N previews N days starting at that date (one combined file).
@@ -26,7 +29,7 @@ Usage:  py daily_reminders.py [YYYY-MM-DD] [--days N]
   --refresh (1.6.9): re-post TODAY's list with the updated drafts and take the earlier post down (one list in the
   topic). Used after a WhatsApp check. Nothing is posted if today's list isn't out yet. --dry = preview.
 """
-import sys, os, datetime, calendar, html, urllib.parse
+import sys, os, re, datetime, calendar, html, urllib.parse
 from collections import defaultdict
 from openpyxl import load_workbook
 
@@ -35,6 +38,7 @@ import pa_config as C  # this adviser's settings (config.json)
 XLSX = C.POLICIES_XLSX
 OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Drafts", "Reminders")
 STATE = os.path.join(OUT_DIR, "last-run.txt")
+LAST_POST = os.path.join(OUT_DIR, "last-post.json")  # 1.7.0: result of the last --telegram run (health_check reads it)
 PREMIUM_LEAD, BIRTHDAY_LEAD = 14, 30
 STEP = {"Yearly": 12, "Half Yearly": 6, "Quarterly": 3}
 # 14 Nov 2026 (the adviser): friends / ex-advisers who get NO "birthday review" invite; they get a plain birthday
@@ -436,6 +440,14 @@ h1{{font-size:20px}} .card{{background:#fff;border-radius:10px;padding:12px 14px
 {body}</body></html>""")
 
 
+def record_post(ok, what):
+    """1.7.0: what happened to today's Telegram post, for health_check (a crash used to go unnoticed)."""
+    import json
+    now = datetime.datetime.now()
+    with open(LAST_POST, "w", encoding="utf-8") as f:
+        json.dump({"date": str(now.date()), "time": f"{now:%H:%M}", "ok": bool(ok), "what": str(what)[:200]}, f, ensure_ascii=False)
+
+
 def main():
     args = sys.argv[1:]
     days = None
@@ -474,7 +486,9 @@ def main():
     write_html(items, start, end, path)
     if prepare:
         print(send_telegram(items, prepare=True)); return
-    if not days and not dry:  # 1.6.0: a --dry run used to move the last-run marker
+    # A --dry run never moves the last-run marker; with --telegram (1.7.0) it moves only once the list is really up, so a
+    # failed day is caught up by the next run instead of being marked as done.
+    if not days and not dry and not telegram:
         open(STATE, "w").write(str(today))
     n_p = sum(1 for x in items if x[1] == 'Premium due'); n_b = sum(1 for x in items if x[1] == 'Birthday review')
     n_o = sum(1 for x in items if x[1] == 'Premium overdue')
@@ -482,7 +496,16 @@ def main():
           + f") {fmt(start)}-{fmt(end)}")
     print(path)
     if telegram and not dry:  # 1.4.6: --telegram --dry used to post for real
-        print(send_telegram(items))
+        try:
+            res = send_telegram(items)
+        except Exception as e:
+            record_post(False, f"crashed: {type(e).__name__}: {e}")
+            raise
+        up = not res.startswith("Telegram not sent")
+        record_post(up and not res.endswith(" failed"), res)
+        if up and not days:
+            open(STATE, "w").write(str(today))
+        print(res)
         try:  # 1.5.0: Claims & servicing board, its own topic; a problem here never blocks the list
             import cases
             print(cases.post())
@@ -692,7 +715,62 @@ def send_telegram(items, dry=False, prepare=False, refresh=False):
     if prepare:  # 1.6.0: put today's lines on the list without posting, so the draft check (and a chat re-read)
         td.save(st)  # can fix every draft (todo_list redraft) before the real post
         return f"Prepared: {len(set(td._who(st['items'][k]) for k in new + old))} people on today's list (not posted)"
-    rows = sorted(new, key=lambda k: SECTION_ORDER.index(st["items"][k]["section"])) + old
+    # 1.7.0: fixed order (see the top of this file); inside each heading the soonest deadline / due date first.
+    URG = SECTION_ORDER[0]
+    HEAD = ["👋 New clients (TOP)", "🎂 Birthday wishes (today)", "📝 Premium reinstatement (form needed)",
+            "⚠️ Premium lapsed", "⏰ Overdue, still in grace", "💰 Premium due", "🎂 Review due", "💬 They replied",
+            "📌 Follow-ups", "🔁 Nudges", "👋 New clients (TOP)"]
+    STAGE_RANK = {"reinstate": 2, "auto": 3, "apl": 3, "holiday": 3, "check": 3, "closed": 3, "grace": 4}
+    SEC_RANK = {"👋 New clients (TOP)": 0 if C.TOP.get("first", True) else 10, "🎂 Birthday today": 1, "💰 Premium due": 5, "🎂 Birthday review": 6,
+                "📌 Follow-ups": 8, "🔁 Nudge (no reply yet)": 9}
+
+    def rank(k):
+        it = st["items"][k]
+        if it["section"] == URG:
+            parts = (k.split("|")[3] if k.count("|") >= 3 else "").split("+")
+            return min([STAGE_RANK.get(x, 3) for x in parts if x] or [3])
+        if str(it.get("detail", "")).startswith("Your turn"):
+            return 7
+        return SEC_RANK.get(it["section"], 8)
+
+    def prio(k):
+        it = st["items"][k]
+        r = rank(k)
+        if it["section"] == URG:
+            when = it.get("due", "9")
+        elif k.startswith("P|"):
+            when = k.split("|")[2]
+        elif it["section"] == "👋 New clients (TOP)":
+            when = ""  # TOP intros keep their own priority order
+        else:
+            when = it["show_from"]
+        return (r, when)
+    def tel(it):
+        m = re.search(r"wa\.me/(\d+)|phone=(\d+)", it.get("url") or "")
+        return (m.group(1) or m.group(2)) if m else None
+    # A line with no number but a short name ("MEI") belongs to the one numbered person whose name starts
+    # with it ("MEI TEST PERSON"); two or more matches stay apart (can't tell who).
+    numbered = {}
+    for v in st["items"].values():
+        if v.get("status") == "open" and tel(v):
+            numbered.setdefault(td._who(v), tel(v))
+
+    def person(it):  # one person = one WhatsApp number (the same client can be on the list under two names)
+        t = tel(it)
+        if t:
+            return ("tel", t)
+        w = td._who(it)
+        hits = {n for full, n in numbered.items() if full == w or full.startswith(w + " ")}
+        return ("tel", hits.pop()) if len(hits) == 1 else ("name", w)
+    sent_today = {person(v) for v in st["items"].values()
+                  if v.get("status") == "done" and v.get("done") == str(day) and not v.get("merged")}
+    sent_today |= {("name", td._who(v)) for v in st["items"].values()
+                   if v.get("status") == "done" and v.get("done") == str(day) and not v.get("merged")}
+    held = [k for k in new + old if (person(st["items"][k]) in sent_today or ("name", td._who(st["items"][k])) in sent_today)
+            and rank(k) != 7]
+    if held:
+        print(f"Held until tomorrow (already messaged today): {len({person(st['items'][k]) for k in held})} people")
+    rows = sorted([k for k in new + old if k not in held], key=prio)
     if not rows:
         td.save(st)
         return "Nothing to message today; no Telegram post"
@@ -705,7 +783,7 @@ def send_telegram(items, dry=False, prepare=False, refresh=False):
             print("Slot refresh skipped:", type(e).__name__, e)
     groups, where = [], {}
     for k in rows:
-        w = td._who(st["items"][k])
+        w = person(st["items"][k])  # 1.7.0: by WhatsApp number first, so one message per person a day
         if w in where:
             groups[where[w]].append(k)
         else:
@@ -726,7 +804,7 @@ def send_telegram(items, dry=False, prepare=False, refresh=False):
             it = dict(st["items"][k])
             if len(ks) > 1:
                 it["url"], it["detail"] = combine([st["items"][x] for x in ks])
-            sec = "⏳ Still open" if k in old else it["section"]
+            sec = HEAD[rank(k)]
             if sec == "👋 New clients (TOP)" and left:
                 sec += f" · {left} more to come"
             if sec != section:

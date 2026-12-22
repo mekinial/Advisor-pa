@@ -19,7 +19,7 @@ DEFAULTS = {
     "files": {"policies_xlsx": "Data/Client Policies.xlsx", "product_library": "~/Documents/GE Product Library",
               "forms_library": "~/Documents/GE Forms Library", "google_drive": ""},
     "lists": {"no_birthday_review": [], "no_nudge": [], "telegram_only": {}},
-    "top": {"per_day": 5, "where_near": "", "where_far": "I can meet somewhere near you, or in town if that's easier ☺️",
+    "top": {"per_day": 5, "first": True, "where_near": "", "where_far": "I can meet somewhere near you, or in town if that's easier ☺️",
             "near_postal_sectors": [], "near_areas": []},
     "schedule": {"meeting_minutes": 90,
                  "candidates": {"mon": ["12:00", "19:30"], "tue": ["12:00", "19:30"], "wed": ["12:00", "19:30"],
@@ -33,6 +33,7 @@ DEFAULTS = {
                  "video_prep_minutes": 15},
     "cases": {"chase_days": {"client": 3, "clinic": 5, "insurer": 7}},
     "tracker": {"enabled": False},
+    "backup": {"folder": ""},
 }
 
 

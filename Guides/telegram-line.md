@@ -63,6 +63,9 @@ CLAUDE.md still apply to everything here.
   `./pa run_job start <agent> "<full task with names/dates>"`. Reply "On it: <what>, it'll land in <topic>" and
   keep chatting. "What's running?" → `./pa run_job list`. Max 3 at once. Jobs can't ask questions, so put
   everything they need in the task text; ask them first if something is unclear.
+  **New proposal or full client report (1.7.0):** first post the plan card (`Guides/proposal-plan.md`) in 📅 Meetings &
+  reports with yes / change buttons; start the writing job only after their yes, with the agreed card in the task text.
+  Several changes to one document → one job with all of them.
 - **Computer remote**: "screenshot" → `./pa pc screenshot` (posts it). "Computer status" → `./pa pc status`.
   "Open X" → `./pa pc open "<path or url>"`. Never change system settings, never lock/sleep/shut down.
 - **Answer buttons**: when you need their yes/no on an item, post it with buttons:

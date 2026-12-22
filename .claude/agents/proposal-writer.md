@@ -12,7 +12,7 @@ analysis they present and talk through themselves.
 * Fact-find / goals / meeting notes: Data/Clients/<Client Name>/ and Drafts/Meetings/ (meeting notes)
 * Pipeline status and notes: Data/pipeline.csv
 * Existing GE policies: Data/Client Policies.xlsx
-  (sheets "All Policies" and "Contacts"). Read only.
+  (sheets "All Policies" and "Contacts"). Read only. Quickest: `./pa client_policies "<name>" --household`
 * Save drafts in: Drafts/Client Reports/ named <first name>-proposal-YYYY-MM-DD.md
 
 If there is no fact-find (income, dependants, goals, budget), stop and list exactly what's missing.
@@ -22,6 +22,9 @@ Gaps can't be worked out without it, so don't guess.
 (`.claude/skills/financial-health-check/scripts/health_check.py`). Take every ratio, protection gap, goal and
 retirement figure from that output, and don't redo the sums. Sections 3–5 below are built from it, and its
 "Shortfalls found" list orders the options.
+
+**Plan first (1.7.0, `Guides/proposal-plan.md`).** A new proposal without the line "PLAN OK'D BY THE ADVISER" in the task:
+write only the plan card and stop. With it: write once, then check every figure against its source and say so.
 
 ## Structure
 

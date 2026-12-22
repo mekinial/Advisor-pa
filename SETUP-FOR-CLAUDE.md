@@ -65,6 +65,8 @@ Show them the finished Me.md and the "me", "top", "schedule" parts of config.jso
 ## 3. Their client data (never invent anything)
 - Ask for their client list / policy export and their pipeline (Excel file or a Google Sheet they download as .xlsx/.csv).
   They save it in Data/ or give you the path.
+- **From FPMS (1.8.0):** they copy their policy lists into Excel files in Data/FPMS; follow the `fpms-lists` skill (its first-time steps do the
+  mapping, dry run and backup). You never open FPMS. Otherwise, by hand:
 - Map their columns to the sheets in Data/Client Policies.xlsx (see its "Read me" sheet) and to Data/pipeline.csv.
   Show them the mapping (column → column) and 3 sample rows BEFORE writing. Keep a copy of their original file.
 - Contacts: "Send reminders" = Yes for clients who should get premium/birthday reminders. WhatsApp link =
@@ -138,6 +140,11 @@ Show them the finished Me.md and the "me", "top", "schedule" parts of config.jso
 - Nothing to set up: tell them in one line they can say "Alex wants to claim for his hospital stay" and the PA builds a
   checklist from the insurer's form, drafts one "what I need from you" message, and a 📎 Claims & servicing topic shows
   who to chase each morning. Chase rhythm: config.json cases.chase_days.
+
+## 6f. Their FIC (1.8.0, if they use one)
+- Ask: "Do you use an FIC (Financial Inventory Check) Google Sheet with clients?" Yes → follow the Setup part of the `fic-sheets` skill: it asks
+  for their blank sheet, one finished example, their clients folder and their rules, one at a time. Their answers are saved in
+  Data/My Setup/, never in the kit. Needs Google Drive and Google Sheets connected.
 
 ## 6e. Nightly backup (1.7.0, recommended)
 - Ask: "Do you have a second drive or an external disk for a nightly copy of your PA folder?" Yes → set config.json

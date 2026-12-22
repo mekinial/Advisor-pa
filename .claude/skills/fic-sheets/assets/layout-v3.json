@@ -1,0 +1,25 @@
+{
+  "_help": "Starting point: the Planners Inc FIC, layout version 3. ./pa fic setup copies it to Data/My Setup/fic-layout.json; change THAT copy to match the adviser's own sheet, never this one. A column they don't have = remove its line.",
+  "layout_name": "Planners Inc FIC v3",
+  "policies": {
+    "sheet": "Existing Policies", "header_row": 6, "first_row": 7, "rows": 9,
+    "columns": {
+      "company": ["A", "company"], "plan": ["B", "policy name"], "start_text": ["C", "start date"], "number": ["D", "policy n"],
+      "death_tpd": ["F", "death"], "terminal": ["G", "ti"], "early_ci": ["H", "early"], "ci": ["I", "critical illness"],
+      "accident_death": ["J", "accidental death"], "accident_disability": ["K", "disablement"], "income_month": ["M", "income"],
+      "notes": ["N", "riders"], "premium_year": ["O", "annual premium"], "payment": ["P", "payment"], "cash_part": ["Q", "cash"],
+      "start": ["R", "start date"], "value": ["T", "value"], "value_date": ["U", "date"], "paid_by": ["AE", "pays"],
+      "status": ["AF", "status"], "type": ["AG", "type"]
+    },
+    "life_assured_column": "AX",
+    "type_formula": "=IF($AU{n}=\"IP\",\"Hospital plan\",IF($AU{n}=\"Rider\",\"Hospital plan rider\",IF($AU{n}=\"MediShield Life\",\"MediShield Life\",\"{t}\")))"
+  },
+  "client": {"name": "Welcome!G35", "dob": "Welcome!G36", "email": "Welcome!G40", "mobile": "Welcome!G41", "address": "Welcome!G42"},
+  "clear": ["Welcome!G35:G36", "Welcome!G38:G42", "'About You & Estate'!C6:C8", "'About You & Estate'!C11", "'About You & Estate'!B15:F20",
+    "Goals!O14", "Goals!Q14:Q16", "Goals!O16", "Goals!D31", "'Cash Flow'!I5", "'Cash Flow'!J7", "'Cash Flow'!K12", "'Cash Flow'!I16:J22",
+    "'Cash Flow'!K22", "'Assets & Liabilities'!C11:C13", "'Assets & Liabilities'!C18:C20", "'Assets & Liabilities'!C34:C35",
+    "'Assets & Liabilities'!C41:C43", "'Assets & Liabilities'!F11:F12", "Investments!B17:G23", "'Existing Policies'!L3",
+    "'Existing Policies'!A7:D15", "'Existing Policies'!F7:K15", "'Existing Policies'!M7:AF15", "'Existing Policies'!AH7:AH15",
+    "'Existing Policies'!AK7:AK15", "'Existing Policies'!AS7:AS15", "'Existing Policies'!AW7:AX15", "'Recommended Policies'!A29:P40"],
+  "check_ranges": ["Export!A1:AM130", "'Ready check'!B4:D23"]
+}

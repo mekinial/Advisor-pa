@@ -214,6 +214,64 @@ out=$("$PY" -X utf8 -c "import sys; sys.path.insert(0, 'Tools'); from run_job im
 [ "$(echo $out)" = "False True True True False" ] && ok "background jobs get connectors only when needed" || bad "wants_connectors" "$out"
 expect "command page matches the tools" "matches all" pa tools_check
 
+step "5c. 1.8.0: their own FIC, client list from saved FPMS lists"
+cp "Data/Client Policies.xlsx" "$T/policies.bak"
+"$PY" - "$T" <<'EOF'
+import datetime, json, os, sys
+from openpyxl import Workbook, load_workbook
+T = sys.argv[1]; os.makedirs("Data/FPMS", exist_ok=True)
+H1 = ["Policy No.", "Proposer", "Life Assured", "Main Benefit", "Policy Status", "Commencement Date", "Sum Assured", "Odd Heading"]
+wb = Workbook(); ws = wb.active
+ws.append(["My policies"]); ws.append(H1)
+ws.append(["0099990001", "TEST FPMS ONE", "TEST FPMS ONE", "GREAT Term", "Inforce", "05/01/2024", "250,000.00", "x"])
+ws.append(["0099990002", "TEST FPMS ONE", "TEST FPMS KID", "Mystery Plan", "Inforce", "06/02/2024", "10,000.00", "x"])
+ws.append(H1)  # second pasted page
+ws.append(["0099990003", "TEST FPMS TWO", "TEST FPMS TWO", "GREAT Term", "Premium Holiday", "07/03/2024", "100,000.00", "x"])
+ws.append(["0099990004", "TEST FPMS ONE", "TEST FPMS ONE", "Old Saver", "Lapsed", "08/04/2014", "5,000.00", "x"])
+wb.save("Data/FPMS/policies.xlsx")
+open("Data/FPMS/inforce.csv", "w", encoding="utf-8").write("Policy No,Pay Method,Premium Frequency,Premium (incl GST if any),Next Due Date,Mobile Phone\n"
+  "99990001,GIRO,Monthly,50.25,05/01/2027,91110000\n99990002,CPF MEDISAVE Fund,Yearly,300.00,06/02/2027,\n")
+h = ["Company", "Policy Name", "Policy Term\n/Start Date", "Policy Number", "Policy Purpose", "Death & TPD Provision", "TI\n Provision", "Early Payout Critical Illness Provision",
+     "Critical Illness Provision", "Accidental Death Provision", "Accidental Perm. Disablement Provision", "Hospital & Surgical", "Loss of Income Provision", "Riders / Others",
+     "Annual Premium", "Payment Mode / Details", "Cash Portion / Notes", "Start Date", "Cover Ends at Age", "Cash / Surrender Value", "Value as at (date)"] + [""] * 9 + ["Who Pays", "Status", "Policy Type"]
+json.dump([h], open(T + "/heads.json", "w")); json.dump([["Extra"] + h], open(T + "/heads-moved.json", "w"))
+EOF
+expect "FPMS lists: headings recognised, odd ones named" "not used: Odd Heading" pa fpms_import --columns
+out=$(pa fpms_import 2>&1); echo "$out" | grep -q "4 policies in the lists" && echo "$out" | grep -q "Dry run" && cmp -s "Data/Client Policies.xlsx" "$T/policies.bak" && ok "dry run writes nothing" || bad "fpms dry run" "$out"
+echo "$out" | grep -q 'Status "Premium Holiday"' && ok "unknown status is asked about, not guessed" || bad "unknown status" "$out"
+! echo "$out" | grep -q "9999000\|91110000\|Traceback" && ok "no policy or phone numbers shown" || bad "numbers shown" "$out"
+mkdir -p "Data/My Setup"; echo '{"statuses": {"premium holiday": "Inforce"}}' > "Data/My Setup/fpms-columns.json"
+expect "import writes and keeps a copy" "Copy from before" pa fpms_import --go
+expect "running it again changes nothing" "fill or change: none" pa fpms_import
+out=$("$PY" -c "
+from openpyxl import load_workbook
+w = load_workbook('Data/Client Policies.xlsx'); s = w['All Policies']; h = [c.value for c in s[1]]
+r = {str(x[1]): dict(zip(h, x)) for x in s.iter_rows(min_row=2, values_only=True) if x[0]}
+a, b, c = r['0099990001'], r['0099990002'], r['0099990003']
+print(a['Next premium'] == 50.25 and a['Payment method'] == 'GIRO' and a['Next due date'].day == 5 and a['Next due date'].month == 1, b['Payment method'] == 'MediSave', b['LA1 name'] == 'TEST FPMS KID', c['Status'] == 'Inforce', r['0099990004']['Status'] == 'Lapsed', 'PTEST-SECRET' in r)" 2>&1)
+[ "$out" = "True True True True True True" ] && ok "figures land in the right columns, two lists joined" || bad "fpms figures" "$out"
+expect "FIC setup says what to ask first" "1. Blank master FIC" pa fic setup
+expect "FIC: nothing filled before the layout is checked" "not been checked" pa fic new "TEST FPMS ONE" "$T/fic.json"
+pa fic master "https://docs.google.com/spreadsheets/d/TESTTESTTESTTESTTESTTEST/edit" >/dev/null 2>&1
+expect "FIC: a different layout is caught" "maybe column" pa fic check "$T/heads-moved.json"
+expect "FIC: the standard layout matches" "Layout matches" pa fic check "$T/heads.json"
+out=$(pa fic new "TEST FPMS ONE" "$T/fic.json" 2>&1)
+echo "$out" | grep -q "Mystery Plan (TEST FPMS KID): plan type not clear" && echo "$out" | grep -q "1 ended" && ! echo "$out" | grep -q "9999000" && ok "FIC plan lists what to check, no policy numbers" || bad "fic new" "$out"
+out=$("$PY" -c "
+import json, sys; d = json.load(open(sys.argv[1], encoding='utf-8')); c = {}
+for u in d['updates']:
+    sh, r = u['range'].rsplit('!', 1); a = r.split(':')[0]; col = a.rstrip('0123456789'); n = int(a[len(col):]); k = 0
+    for x in col: k = k * 26 + ord(x) - 64
+    for i, row in enumerate(u['values']):
+        for j, v in enumerate(row): c[(sh.strip(chr(39)), n + i, k + j)] = v
+E = 'Existing Policies'
+print(c[('Welcome', 35, 7)] == 'TEST FPMS ONE', c[(E, 7, 2)] == 'GREAT Term', c[(E, 7, 15)] == 603.0, '\"Term\"' in c[(E, 7, 33)], c[(E, 8, 50)] == 'TEST FPMS KID', all(c[(E, n, 33)].endswith('\"\")))') for n in range(9, 16)))" "$T/fic.json" 2>&1)
+[ "$out" = "True True True True True True" ] && ok "FIC figures and plan types in the right cells, nothing left from the sample" || bad "fic cells" "$out"
+pa fic add "Test Fpms One" "https://docs.google.com/spreadsheets/d/ONETESTTESTTESTTESTTEST/edit" >/dev/null 2>&1
+expect "FIC link is remembered" "ONETESTTESTTESTTESTTEST" pa fic find "one test"
+git check-ignore -q "Data/My Setup/fic-rules.md" 2>/dev/null || grep -q '^Data/$' .gitignore && ok "their setup is never part of updates" || bad "Data/My Setup not ignored"
+cp "$T/policies.bak" "Data/Client Policies.xlsx"; rm -rf Data/FPMS "Data/My Setup"
+
 step "6. 'PA update ready' note (a pretend GitHub copy on this machine)"
 g() { git -c user.name=Test -c user.email=test@example.invalid -c init.defaultBranch=main -c core.autocrlf=false -c core.safecrlf=false "$@"; }
 out=$(pa kit_update 2>&1)
@@ -234,12 +292,20 @@ expect "after updating: up to date" "Up to date" pa kit_update
 
 step "7. Background jobs (launchd)"
 if [ $MAC = 1 ] && [ $QUICK = 0 ]; then
+  rm -rf "$T/disk/PA Backup"; setb "$T/disk/PA Backup"
   out=$(./setup.sh background 2>&1); rc=$?
   [ $rc = 0 ] && ok "setup.sh background finished" || bad "setup.sh background (exit $rc)" "$out"
-  for j in com.advisorpa.watchdog com.advisorpa.drivesync com.advisorpa.whatsapp; do
+  for j in com.advisorpa.watchdog com.advisorpa.drivesync com.advisorpa.whatsapp com.advisorpa.backup; do
     launchctl print "gui/$(id -u)/$j" >/dev/null 2>&1 && ok "$j loaded" || bad "$j not loaded"
   done
   plutil -lint "$HOME/Library/LaunchAgents/com.advisorpa.whatsapp.plist" | grep -q OK && ok "plist files are valid" || bad "plist invalid"
+  # The backup job: fires by the clock (moved to 2 minutes from now), then makes a real backup
+  plutil -p "$HOME/Library/LaunchAgents/com.advisorpa.backup.plist" | grep -q '"Hour" => 5' && ok "backup job is set for 5am" || bad "backup job time"
+  hm=$(date -v+2M +%H:%M); L="$HOME/Library/LaunchAgents/com.advisorpa.backup.plist"
+  plutil -replace StartCalendarInterval -json "{\"Hour\": $((10#${hm%:*})), \"Minute\": $((10#${hm#*:}))}" "$L"
+  launchctl bootout "gui/$(id -u)/com.advisorpa.backup" 2>/dev/null; launchctl bootstrap "gui/$(id -u)" "$L"
+  for i in $(seq 1 32); do ls "$T/disk/PA Backup/"*.zip >/dev/null 2>&1 && break; sleep 5; done; sleep 2
+  expect "backup job fired by itself and the copy restores" "identical" pa backup --test
   ./setup.sh remove-background >/dev/null 2>&1
   launchctl print "gui/$(id -u)/com.advisorpa.watchdog" >/dev/null 2>&1 && bad "jobs still loaded after remove-background" || ok "remove-background turns them off"
 else

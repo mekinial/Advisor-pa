@@ -8,6 +8,8 @@ only to change it. `<name>` = client name in quotes. Check this page still match
 |---|---|
 | A client's policies | `client_policies "<name>"` · `--household` `--all` `--plan "<words>"` `--funds` `--contact` `--json` · `client_policies --list "<plan words>"` |
 | Families treated as one | `households show "<name>"` · `list` · `scan` · `confirm "<name>" "<name>" --handler "<name>"` · `reject` · `unsure` |
+| Their FIC sheets | `fic setup` · `master "<link>"` · `example "<link>"` · `folder "<link>"` · `check <file>` · `find "<name>"` · `add "<name>" "<link>"` · `new "<name>" <out.json>` · `--blank` |
+| Policies file from saved FPMS lists | `fpms_import --columns` · `fpms_import` (dry run) · `--go` · `--book "<copy.xlsx>"` |
 | Pipeline row | `pipeline_update "<name>" --stage "<stage>" --next "<what>" --next-date YYYY-MM-DD --note "<text>"` · `--no-contact` |
 | Claims, servicing, new cases | `cases list` · `show <id>` · `due` · `open "<name>" claim "<title>" --item "client: <document>"` · `got <id>` · `chased <id>` · `submitted <id>` · `ask <id>` · `note` · `close` · `post` |
 | Contact number checks | `number_check shared` · `next` · `result "<name>" ok` · `flags` |

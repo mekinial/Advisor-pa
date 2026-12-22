@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0 (22 Dec 2026)
+- **Your FIC, your way.** Say "set up my FIC". The PA asks for your blank FIC, one finished one you're happy with, your clients
+  folder and your own rules, one question at a time. After that: "new client <name>", "fill X's FIC", "is X's FIC right?".
+  Your layout and rules are saved privately in Data/My Setup, so updates never overwrite them. New: `fic-sheets` skill, `./pa fic`.
+- **Client list from your FPMS lists.** Copy your policy lists from FPMS into Excel, save them in Data/FPMS and say "refresh my
+  client list". The PA shows what would change first, asks about any heading or status it doesn't know, backs up your
+  file, then fills it. It never opens FPMS itself (GE rule). New: `fpms-lists` skill, `./pa fpms_import`.
+
 ## 1.7.0 (22 Dec 2026)
 - **Nightly backup.** Your PA folder can be copied to a second drive or external disk at 5am (last 14 days + one a
   month for 6 months). Off until you choose a folder: ask the PA "set up my backup", or fill config.json backup.folder

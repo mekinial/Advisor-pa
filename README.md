@@ -17,6 +17,8 @@ specialist agents, running in Claude Code on the adviser's own **Mac or Windows 
   investment-writer, drive-organizer. .claude/skills/: financial-health-check (optional),
   add-meeting-to-calendar (confirmed meetings + travel buffers on their own calendar), claims-cases (claims,
   servicing and pending cases) and product-library (product questions from their own library).
+  Since 1.8.0: fic-sheets (their own FIC sheets: asks for their blank, an example and their rules, then fills and creates) and fpms-lists (client
+  policies file from lists they save out of FPMS themselves).
 - setup.sh (Mac) / setup.cmd + setup.ps1 (Windows): first-time setup and background jobs.
 - Tools/: Telegram (hq.py, telegram_post.py), daily To message list (daily_reminders.py, todo_list.py,
   top_intros.py, slots.py), week ahead, status board, pipeline updates, background jobs, voice notes, PDFs,

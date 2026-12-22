@@ -17,6 +17,8 @@ This file is the core every chat and job reads; detail lives where it's needed (
 - **Telegram line** (HQ chat commands, after-meeting notes, PA toolkit, answer buttons, WhatsApp check, the line
   itself): `Guides/telegram-line.md`. The Telegram line MUST read it in full before its first reply and after any restart.
 - **Claims / servicing / pending cases**: the `claims-cases` skill. **Product questions**: the `product-library` skill.
+- **Their FIC sheets** (set up, new client, fill, fix): the `fic-sheets` skill. **Client list from FPMS**: the `fpms-lists` skill (they save the
+  lists, the PA reads the files).
 - **Confirmed meetings**: the `add-meeting-to-calendar` skill. **Client analysis**: `financial-health-check`.
 
 ## The team

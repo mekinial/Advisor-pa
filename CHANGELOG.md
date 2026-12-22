@@ -7,6 +7,7 @@
 - **Client list from your FPMS lists.** Copy your policy lists from FPMS into Excel, save them in Data/FPMS and say "refresh my
   client list". The PA shows what would change first, asks about any heading or status it doesn't know, backs up your
   file, then fills it. It never opens FPMS itself (GE rule). New: `fpms-lists` skill, `./pa fpms_import`.
+- **Fixed:** `./pa backup --test` could say "4 of 5 identical" for a good backup (it compared its own log).
 
 ## 1.7.0 (22 Dec 2026)
 - **Nightly backup.** Your PA folder can be copied to a second drive or external disk at 5am (last 14 days + one a

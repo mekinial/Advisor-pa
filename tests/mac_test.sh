@@ -305,7 +305,7 @@ if [ $MAC = 1 ] && [ $QUICK = 0 ]; then
   plutil -replace StartCalendarInterval -json "{\"Hour\": $((10#${hm%:*})), \"Minute\": $((10#${hm#*:}))}" "$L"
   launchctl bootout "gui/$(id -u)/com.advisorpa.backup" 2>/dev/null; launchctl bootstrap "gui/$(id -u)" "$L"
   for i in $(seq 1 32); do ls "$T/disk/PA Backup/"*.zip >/dev/null 2>&1 && break; sleep 5; done; sleep 2
-  expect "backup job fired by itself and the copy restores" "identical" pa backup --test
+  expect "backup job fired by itself and the copy restores" "5 of 5 identical" pa backup --test
   ./setup.sh remove-background >/dev/null 2>&1
   launchctl print "gui/$(id -u)/com.advisorpa.watchdog" >/dev/null 2>&1 && bad "jobs still loaded after remove-background" || ok "remove-background turns them off"
 else

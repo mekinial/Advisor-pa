@@ -145,18 +145,24 @@ def problem(now=None):
     return f"last backup is {age} days old (see Drafts/Status/backup.log)" if age > 2 else None
 
 
+def unchanged(info, f):
+    """Not edited since it was backed up (the backup's own log always is: its last line is written after the zip)."""
+    return os.path.normcase(f) != os.path.normcase(LOG) and os.path.getmtime(f) <= time.mktime(info.date_time + (0, 0, -1)) + 2
+
+
 def test():
     if not backups():
         sys.exit("No backup to test yet: ./pa backup")
     d, p = backups()[-1]
     with zipfile.ZipFile(p) as z, tempfile.TemporaryDirectory() as tmp:
-        names = [i for i in z.namelist() if not i.startswith("other/") and os.path.exists(original(i))]
+        names = [i.filename for i in z.infolist() if not i.filename.startswith("other/") and os.path.exists(original(i.filename))
+                 and unchanged(i, original(i.filename))]
         pick, ok = random.sample(names, min(5, len(names))), 0
         for i in pick:
             with open(z.extract(i, tmp), "rb") as a, open(original(i), "rb") as b:
                 ok += hashlib.md5(a.read()).digest() == hashlib.md5(b.read()).digest()
     print(f"restored {len(pick)} random files from {d}: {ok} of {len(pick)} identical to the originals"
-          + ("" if ok == len(pick) else " (a file changed since the backup shows as different)"))
+          + ("" if ok == len(pick) else ": NOT OK, make a new backup and test again"))
 
 
 if __name__ == "__main__":
